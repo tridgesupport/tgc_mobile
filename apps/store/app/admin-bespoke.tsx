@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert, RefreshControl, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
 import { storeApi } from '@tgc/core';
 import { Badge, Body, Button, Card, EmptyState, ErrorRetry, Row, Skeleton } from '@tgc/ui';
 
@@ -16,6 +17,8 @@ export default function AdminBespoke() {
   if (q.isLoading) return <Skeleton />;
   if (q.isError && !q.data) return <ErrorRetry message={(q.error as Error).message} onRetry={() => q.refetch()} />;
   return (
+    <>
+    <Stack.Screen options={{ title: 'Bespoke requests' }} />
     <FlashList
       data={q.data!.requests} keyExtractor={(r: any) => r.id} contentContainerStyle={{ padding: 16 }}
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { void q.refetch(); }} />}
@@ -34,5 +37,6 @@ export default function AdminBespoke() {
         </Card>
       )}
     />
+    </>
   );
 }

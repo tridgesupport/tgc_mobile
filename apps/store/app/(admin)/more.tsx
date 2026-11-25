@@ -1,41 +1,35 @@
 import React from 'react';
-import { Alert, RefreshControl, ScrollView, View } from 'react-native';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { storeApi, useAuth } from '@tgc/core';
-import { Body, Button, Card, EmptyState, ErrorRetry, Row, Skeleton, Title } from '@tgc/ui';
+import { ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useAuth } from '@tgc/core';
+import { Body, Button, Card, Row } from '@tgc/ui';
+
+const ITEMS: [string, string, string][] = [
+  ['/admin-bespoke', 'Bespoke requests', 'Requests, invited makers, resend emails'],
+  ['/ai', 'AI tools', 'Overview, quality, activity, descriptions, hamper ideas, lessons'],
+  ['/hampers', 'Hampers', 'Show or hide hampers, review hamper images'],
+  ['/api-keys', 'API keys', 'Generate and revoke keys'],
+  ['/pages', 'Website pages', 'Terms, privacy and other pages'],
+  ['/quality', 'Quality blockers', 'Photo and listing problems'],
+  ['/levels', 'Level changes', 'Preview and apply auto levels'],
+  ['/account', 'Account', 'Change password'],
+];
 
 export default function More() {
   const { user, logout } = useAuth();
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['hamper-ideas'], queryFn: () => storeApi.hamperIdeas('draft'), staleTime: 30_000 });
-  const decide = useMutation({
-    mutationFn: ({ id, status }: { id: string | number; status: 'approved' | 'rejected' }) => storeApi.hamperDecision(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['hamper-ideas'] }),
-    onError: (e: Error) => Alert.alert('Could not save decision', e.message),
-  });
+  const router = useRouter();
   return (
-    <ScrollView
-      contentContainerStyle={{ padding: 16, gap: 10 }}
-      refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { void q.refetch(); }} />}
-    >
-      <Title style={{ fontSize: 22 }}>Hamper ideas</Title>
-      {q.isLoading && <Skeleton count={2} />}
-      {q.isError && !q.data && <ErrorRetry message={(q.error as Error).message} onRetry={() => q.refetch()} />}
-      {q.data && q.data.ideas.length === 0 && <EmptyState text="No draft ideas." />}
-      {q.data?.ideas.map((i: any) => (
-        <Card key={i.id}>
-          <Body style={{ fontWeight: '600' }}>{i.title || i.name || `Idea ${i.id}`}</Body>
-          {i.description || i.rationale ? <Body muted numberOfLines={4}>{i.description || i.rationale}</Body> : null}
-          <Row style={{ marginTop: 10 }}>
-            <Button title="Approve" style={{ flex: 1 }} disabled={decide.isPending} onPress={() => decide.mutate({ id: i.id, status: 'approved' })} />
-            <Button title="Reject" kind="ghost" style={{ flex: 1 }} disabled={decide.isPending} onPress={() => decide.mutate({ id: i.id, status: 'rejected' })} />
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
+      {ITEMS.map(([href, title, sub]) => (
+        <Card key={href} onPress={() => router.push(href as any)}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Body style={{ fontWeight: '600' }}>{title}</Body><Body muted>›</Body>
           </Row>
+          <Body muted>{sub}</Body>
         </Card>
       ))}
-      <View style={{ marginTop: 24 }}>
-        <Body muted>{user?.email}</Body>
-        <Button title="Log out" kind="ghost" onPress={() => logout()} style={{ marginTop: 8 }} />
-      </View>
+      <Body muted style={{ marginTop: 16 }}>{user?.email}</Body>
+      <Button title="Log out" kind="ghost" onPress={() => logout()} />
     </ScrollView>
   );
 }

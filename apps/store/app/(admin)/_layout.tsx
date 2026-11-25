@@ -24,7 +24,7 @@ export default function AdminTabs() {
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home-outline') }} />
       <Tabs.Screen name="approvals" options={{ title: 'Approvals', tabBarIcon: icon('checkmark-done-outline') }} />
       <Tabs.Screen name="vendors" options={{ title: 'Vendors', tabBarIcon: icon('storefront-outline') }} />
-      <Tabs.Screen name="bespoke" options={{ title: 'Bespoke', tabBarIcon: icon('chatbubbles-outline') }} />
+      <Tabs.Screen name="catalogue" options={{ title: 'Catalogue', tabBarIcon: icon('albums-outline') }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('ellipsis-horizontal') }} />
       <Tabs.Screen name="vendor/[id]" options={{ href: null }} />
     </Tabs>

@@ -116,6 +116,8 @@ export const storeApi = {
   clearFlags: (pid: string) => request(`/api/admin/products/${pid}/clear-flags`, { method: 'POST', body: {} }),
   pendingFiltered: (offset = 0, o: { vendor_id?: string } = {}) =>
     request<{ products: Product[]; count: number }>(`/api/admin/products/pending?${qs({ limit: PAGE, offset, ...o })}`),
+  pendingAll: () =>
+    request<{ products: any[]; count: number }>(`/api/admin/products/pending?limit=2000`),
   aiScores: () => request<any>('/api/admin/ai/scores'),
   qualityList: (o: { status?: string; listing?: string; vendor_id?: string; code?: string } = {}) =>
     request<any>(`/api/admin/quality?${qs({ ...o, limit: 1000 })}`),
