@@ -21,6 +21,9 @@ function Shell() {
     <Stack screenOptions={{ headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: 'Jost_500Medium' }, contentStyle: { backgroundColor: colors.cream } }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="forgot" options={{ headerShown: false }} />
+      <Stack.Screen name="register-account" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ title: "Register your brand" }} />
       <Stack.Screen name="(vendor)" options={{ headerShown: false }} />
       <Stack.Screen name="(admin)" options={{ headerShown: false }} />
     </Stack>

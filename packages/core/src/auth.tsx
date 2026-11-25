@@ -10,6 +10,8 @@ interface AuthState {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  setSession: (token: string, user: User) => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 const Ctx = createContext<AuthState | null>(null);
 
@@ -46,12 +48,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(res.user);
   }, []);
 
+  const setSession = useCallback(async (token: string, u: User) => {
+    await setToken(token);
+    queryClient.clear();
+    setUser(u);
+  }, []);
+
+  const refreshUser = useCallback(async () => { setUser(await storeApi.me()); }, []);
+
   const logout = useCallback(async () => {
     try { await storeApi.logout(); } catch { /* token is dropped locally either way */ }
     await clear();
   }, [clear]);
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  const value = useMemo(() => ({ user, loading, login, logout, setSession, refreshUser }), [user, loading, login, logout, setSession, refreshUser]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
