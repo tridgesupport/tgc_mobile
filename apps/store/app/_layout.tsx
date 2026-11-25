@@ -1,0 +1,44 @@
+import React, { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { useFonts } from 'expo-font';
+import { CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-garamond';
+import { Jost_400Regular, Jost_500Medium } from '@expo-google-fonts/jost';
+import { AuthProvider, persister, queryClient, startOfflineSync, useAuth } from '@tgc/core';
+import { View } from 'react-native';
+import { ToastHost, colors } from '@tgc/ui';
+
+SplashScreen.preventAutoHideAsync();
+
+function Shell() {
+  const { loading, user } = useAuth();
+  useEffect(() => { if (!loading) SplashScreen.hideAsync(); }, [loading]);
+  useEffect(() => (user ? startOfflineSync() : undefined), [user]);
+  if (loading) return null;
+  return (
+    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: 'Jost_500Medium' }, contentStyle: { backgroundColor: colors.cream } }}>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="(vendor)" options={{ headerShown: false }} />
+      <Stack.Screen name="(admin)" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
+
+export default function Root() {
+  const [loaded] = useFonts({ CormorantGaramond_600SemiBold, Jost_400Regular, Jost_500Medium });
+  if (!loaded) return null;
+  return (
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 60 * 60 * 1000 }}>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <View style={{ flex: 1 }}>
+          <Shell />
+          <ToastHost />
+        </View>
+      </AuthProvider>
+    </PersistQueryClientProvider>
+  );
+}

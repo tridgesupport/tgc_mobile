@@ -1,0 +1,9 @@
+{
+  "name": "tgc-mobile",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "store": "npm --workspace apps/store run start",
+    "typecheck": "npm --workspace apps/store run typecheck"
+  }
+}
