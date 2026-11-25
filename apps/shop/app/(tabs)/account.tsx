@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, Button, Body, Input } from '@tgc/ui';
 import { PAD } from '../../src/ui';
+import { LIVE } from '../../src/api';
 import { useAuth, useData, useWishlist } from '../../src/session';
 
 function Row({ icon, label, href, badge, onPress, danger }: { icon: keyof typeof Ionicons.glyphMap; label: string; href?: string; badge?: number; onPress?: () => void; danger?: boolean }) {
@@ -53,6 +54,7 @@ export default function Account() {
               <Row icon="location-outline" label="Addresses" href="/addresses" />
               <Row icon="notifications-outline" label="Notifications" href="/notifications" badge={unread || undefined} />
               <Row icon="brush-outline" label="Bespoke requests" href="/bespoke" />
+              {LIVE ? <Row icon="gift-outline" label="Your hampers" href="/ai-hampers" /> : null}
               <Row icon="log-out-outline" label="Sign out" onPress={signOut} />
               <Row icon="trash-outline" label="Delete account" onPress={confirmDelete} danger />
             </View>

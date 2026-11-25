@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -7,21 +7,33 @@ import { colors, fonts, Button, ErrorRetry, formatINR } from '@tgc/ui';
 import { api, BASE, LIVE } from '../../src/api';
 import { findApi } from '../../src/mock/api';
 import { PAD } from '../../src/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { HamperPicture } from '../../src/HamperPicture';
+import { AiHampers } from '../../src/AiHampers';
 
 type Option = { label: string; add_text: string };
 type Question = { slot: string; question: string; why?: string; options: Option[] };
 type Result = { id: string; slug?: string; title: string; brand: string; price: number | null; image: string; line: string };
-type FindResponse = { view: 'questions' | 'results' | string; flow?: { base: string; message: string; first: Question }; results?: Result[]; heading?: string; note?: string; error?: string; refine?: { label: string; query: string }[]; vibes?: { label: string; query: string }[] };
+type FindResponse = { view: 'questions' | 'results' | string; flow?: { base: string; message: string; first: Question }; results?: Result[]; heading?: string; note?: string; error?: string; query?: string; budget?: number | null; refine?: { label: string; query: string }[]; vibes?: { label: string; query: string }[] };
+
+// The website's budget buttons.
+const BUDGETS: [string, number | null][] = [['Any', null], ['Under ₹1,000', 1000], ['Under ₹2,500', 2500], ['Under ₹5,000', 5000], ['Under ₹10,000', 10000]];
 
 export default function Find() {
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
-  const run = useMutation({ mutationFn: (v: { query: string; answered: boolean }): Promise<FindResponse> => LIVE ? api<FindResponse>('/api/find/find', { body: { query: v.query, budget: null, answered: v.answered } }) : findApi(v.query, v.answered) });
-  const go = (q: string, answered: boolean) => { setQuery(q); run.mutate({ query: q, answered }); };
+  const [budget, setBudget] = useState<number | null>(null);
+  const run = useMutation({ mutationFn: (v: { query: string; answered: boolean; budget: number | null }): Promise<FindResponse> => LIVE ? api<FindResponse>('/api/find/find', { body: v }) : findApi(v.query, v.answered) });
+  const go = (q: string, answered: boolean) => { setQuery(q); run.mutate({ query: q, answered, budget }); };
+  const startOver = () => { setText(''); setQuery(''); setBudget(null); run.reset(); };
+  // "Describe it instead" from search hands the typed words over.
+  const { q: prefill } = useLocalSearchParams<{ q?: string }>();
+  useEffect(() => { if (prefill) { setText(prefill); setQuery(''); run.reset(); router.setParams({ q: '' }); } }, [prefill]);
   const res = run.data;
   const q = res?.view === 'questions' ? res.flow?.first : null;
+  // The budget the results on show were found with; a newly pressed chip changes nothing until the next search.
+  const searched = run.variables?.budget ?? null;
+  const usedBudget = res?.budget ?? searched;
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
@@ -29,6 +41,16 @@ export default function Find() {
         <Text style={s.title}>Find a gift</Text>
         <Text style={s.sub}>Describe who it's for, and we'll suggest pieces from our makers.</Text>
         <TextInput testID="find-input" value={text} onChangeText={setText} multiline placeholder="A gift for my dad who loves coffee…" placeholderTextColor={colors.muted} style={s.input} />
+        {LIVE ? (
+          <View style={s.chips}>
+            {BUDGETS.map(([label, value]) => (
+              <Pressable key={label} testID={`budget-${value ?? 'any'}`} accessibilityState={{ selected: budget === value }} style={[s.chip, budget === value && s.chipOn]} onPress={() => setBudget(value)}>
+                <Text style={[s.chipText, budget === value && { color: colors.cream }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {res && budget !== searched ? <Text style={s.muted}>Budget changed. Press Find gifts to search again with it.</Text> : null}
         <Button title="Find gifts" disabled={text.trim().length < 3} loading={run.isPending && !query.includes('|')} onPress={() => go(text.trim(), false)} style={{ marginTop: 12 }} />
 
         {run.isPending ? <View style={{ marginTop: 32, alignItems: 'center' }}><ActivityIndicator color={colors.gold} /><Text style={s.muted}>Looking through the collection…</Text></View> : null}
@@ -66,8 +88,13 @@ export default function Find() {
             <View style={s.chips}>
               {[...(res.refine ?? []), ...(res.vibes ?? [])].map(c => <Pressable key={c.label} style={s.chip} onPress={() => go(c.query, true)}><Text style={s.chipText}>{c.label}</Text></Pressable>)}
             </View>
+            {LIVE && res.results?.length ? (
+              <AiHampers key={`${res.query || query}|${usedBudget}`} request={res.query || query} budget={usedBudget} productIds={res.results.map(r => r.id).slice(0, 12)} />
+            ) : null}
           </View>
         ) : null}
+
+        {text || res ? <Pressable onPress={startOver} testID="find-start-over" style={s.startOver}><Text style={s.startOverText}>Start over</Text></Pressable> : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -81,6 +108,9 @@ const s = StyleSheet.create({
   q: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: colors.sand },
+  chipOn: { backgroundColor: colors.ink },
+  startOver: { alignSelf: 'center', marginTop: 20, padding: 8 },
+  startOverText: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
   chipText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink },
   card: { flexDirection: 'row', gap: 12, marginTop: 14, padding: 10, backgroundColor: colors.card, borderRadius: 4, borderWidth: 1, borderColor: colors.sand },
   thumb: { width: 96, height: 120, borderRadius: 3, backgroundColor: colors.sand },

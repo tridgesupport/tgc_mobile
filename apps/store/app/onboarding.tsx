@@ -99,7 +99,7 @@ export default function Onboarding() {
     });
   }, [user?.email]);
   useEffect(() => { if (loaded) void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }, [d, loaded]);
-  useEffect(() => { if (step === 4 && !terms) storeApi.page('terms').then((p) => setTerms(String(p.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())).catch(() => setTerms('Could not load the terms. Check your connection.')); }, [step, terms]);
+  useEffect(() => { if (step === 4 && !terms) storeApi.page('terms-of-service').then((p) => setTerms(String(p.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())).catch(() => setTerms('Could not load the terms. Check your connection.')); }, [step, terms]);
 
   const set = useCallback((k: string, v: any) => setD((p) => ({ ...p, [k]: v })), []);
   const setSite = (i: number, patch: D) => setD((p) => {

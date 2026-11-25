@@ -30,6 +30,8 @@ function Shell() {
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="bespoke" options={{ title: 'Bespoke request' }} />
       <Stack.Screen name="hamper" options={{ title: 'Build a hamper' }} />
+      <Stack.Screen name="ai-hampers" options={{ title: 'Your hampers' }} />
+      <Stack.Screen name="ai-hamper/[id]" options={{ title: 'Your hamper' }} />
     </Stack>
   );
 }

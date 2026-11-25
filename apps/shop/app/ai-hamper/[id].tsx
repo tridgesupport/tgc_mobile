@@ -1,0 +1,61 @@
+import React from 'react';
+import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Image } from 'expo-image';
+import { useQuery } from '@tanstack/react-query';
+import { colors, fonts, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
+import { hamperApi, img, imgSource } from '../../src/api';
+import { pictureProblem } from '../../src/AiHampers';
+import { PAD } from '../../src/ui';
+import { useAuth } from '../../src/session';
+
+export default function AiHamperScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
+  const { data: h, error, refetch } = useQuery({
+    queryKey: ['hamper', user?.email, id],
+    queryFn: () => hamperApi.get(id),
+    enabled: !!user,
+    refetchInterval: q => (q.state.data?.status === 'generating' ? 4000 : false),
+  });
+  if (!user) return <Text style={[s.muted, { padding: PAD }]}>Please sign in to see this hamper.</Text>;
+  if (!h) return <View style={{ padding: PAD }}>{error ? <ErrorRetry message={(error as Error).message} onRetry={() => refetch()} /> : <Skeleton height={220} count={2} />}</View>;
+  return (
+    <ScrollView contentContainerStyle={{ padding: PAD, paddingBottom: 40 }}>
+      {h.image ? <Image source={imgSource(h.image)} style={s.pic} contentFit="cover" testID="ai-hamper-image" /> : (
+        <View style={[s.pic, s.wait]}><Text style={s.muted}>{h.status === 'generating' ? 'Your picture is still being made.' : pictureProblem(h)}</Text></View>
+      )}
+      <Text style={s.title}>{h.title}</Text>
+      {h.totalInr ? <Text style={s.total}>{formatINR(h.totalInr)}</Text> : null}
+      <Text style={s.muted}>{h.description}</Text>
+      <Text style={s.h}>What is inside</Text>
+      {h.items.map(i => (
+        <Pressable key={i.id} style={s.row} disabled={!i.slug} onPress={() => router.push(`/product/${i.slug}`)} testID={`item-${i.slug ?? i.id}`}>
+          {i.imageUrl ? <Image source={{ uri: img(i.imageUrl) ?? undefined }} style={s.thumb} contentFit="cover" /> : null}
+          <View style={{ flex: 1 }}>
+            <Text style={s.name}>{i.name}</Text>
+            {i.brand ? <Text style={s.brand}>{i.brand}</Text> : null}
+            {i.slug ? <Text style={s.view}>View product →</Text> : null}
+          </View>
+          {i.priceInr ? <Text style={s.name}>{formatINR(i.priceInr)}</Text> : null}
+        </Pressable>
+      ))}
+      {h.caption ? <Text style={s.caption}>{h.caption}</Text> : null}
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  pic: { width: '100%', aspectRatio: 1, borderRadius: 4, backgroundColor: colors.sand },
+  wait: { alignItems: 'center', justifyContent: 'center', padding: 20 },
+  title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink, marginTop: 16 },
+  total: { fontFamily: fonts.serif, fontSize: 24, color: colors.gold, marginTop: 4 },
+  muted: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 8 },
+  h: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginTop: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.sand },
+  thumb: { width: 64, height: 64, borderRadius: 4, backgroundColor: colors.sand },
+  name: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
+  brand: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted, marginTop: 2 },
+  view: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink, marginTop: 4 },
+  caption: { fontFamily: fonts.sans, fontSize: 13, fontStyle: 'italic', color: colors.muted, marginTop: 16 },
+});

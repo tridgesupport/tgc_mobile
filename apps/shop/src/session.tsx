@@ -1,21 +1,26 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { authApi, loadToken, setToken, LIVE, User, Card } from './api';
+import { useQueryClient } from '@tanstack/react-query';
+import { authApi, cartApi, wishApi, loadToken, setToken, LIVE, User, Card, CartData, CartOp, ServerLine, WishData } from './api';
+import { useSynced } from './synced';
 
 type AuthCtx = { user: User | null; loading: boolean; signIn: (t: string, u: User) => Promise<void>; signOut: () => Promise<void>; updateUser: (p: Partial<User>) => void };
 const Auth = createContext<AuthCtx>(null!);
 export const useAuth = () => useContext(Auth);
 
-export type CartLine = { key: string; slug: string; name: string; brand: string; price: number | null; image: string | null; qty: number; variant?: string; custom?: string[] };
+/** `custom` lists what is inside a hamper. A device-only hamper has a `custom-` key; a saved one comes from the account. */
+export type CartLine = { key: string; slug: string; variantId?: string; name: string; brand: string; price: number | null; image: string | null; qty: number; variant?: string; custom?: string[]; soldOut?: boolean };
+export const lineKey = (slug: string, variantId = '') => `${slug}|${variantId}`;
 export const MAX_QTY = 5;
 type CartCtx = {
-  lines: CartLine[]; count: number; total: number;
-  add: (c: Card, qty?: number, opts?: { variant?: string; price?: number; custom?: string[] }) => void;
+  lines: CartLine[]; count: number; total: number; loading: boolean; error: Error | null; retry: () => void;
+  add: (c: Card, qty?: number, opts?: { variant?: string; variantId?: string; price?: number; custom?: string[] }) => void;
   setQty: (key: string, qty: number) => void; remove: (key: string) => void; clear: () => void;
 };
 const Cart = createContext<CartCtx>(null!);
 export const useCart = () => useContext(Cart);
-type Wish = { slugs: string[]; toggle: (slug: string) => void; has: (slug: string) => boolean };
+/** `items` is set only when the list comes from the account; otherwise look the slugs up. */
+type Wish = { slugs: string[]; items?: Card[]; loading: boolean; error: Error | null; retry: () => void; toggle: (slug: string, card?: Card) => void; has: (slug: string) => boolean };
 const WishC = createContext<Wish>(null!);
 export const useWishlist = () => useContext(WishC);
 
@@ -41,6 +46,13 @@ const EMPTY: Data = { orders: [], addresses: [], notices: [], bespoke: [] };
 
 const CART_KEY = 'tgc_shop_cart', WISH_KEY = 'tgc_shop_wish', DATA_KEY = 'tgc_shop_data', USER_KEY = 'tgc_shop_user';
 const uid = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+const clamp = (n: number) => Math.max(1, Math.min(MAX_QTY, n));
+
+const fromServer = (l: ServerLine): CartLine => ({
+  key: lineKey(l.slug, l.variantId), slug: l.slug, variantId: l.variantId, name: l.name, brand: l.brand, price: l.price, image: l.image, qty: l.qty,
+  variant: l.variant ?? undefined, custom: l.hamper ? l.parts : undefined, soldOut: l.soldOut,
+});
+const sameLine = (a: ServerLine, b: { slug: string; variantId: string }) => a.slug === b.slug && a.variantId === b.variantId;
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -49,11 +61,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [slugs, setSlugs] = useState<string[]>([]);
   const [data, setData] = useState<Data>(EMPTY);
   const [hydrated, setHydrated] = useState(false);
+  const client = useQueryClient();
+  const synced = LIVE && !!user;
+  const remoteCart = useSynced<CartData>(['cart', user?.id], cartApi.get, synced);
+  const remoteWish = useSynced<WishData>(['wish', user?.id], wishApi.get, synced);
 
   useEffect(() => {
     (async () => {
       const [c, w, d, u] = await Promise.all([AsyncStorage.getItem(CART_KEY), AsyncStorage.getItem(WISH_KEY), AsyncStorage.getItem(DATA_KEY), AsyncStorage.getItem(USER_KEY)]);
-      if (c) setLines(JSON.parse(c).map((l: CartLine) => ({ ...l, key: l.key ?? l.slug })));
+      if (c) setLines(JSON.parse(c).map((l: CartLine) => ({ ...l, key: l.custom ? l.key : lineKey(l.slug, l.variantId) })));
       if (w) setSlugs(JSON.parse(w));
       if (d) setData({ ...EMPTY, ...JSON.parse(d) });
       setHydrated(true);
@@ -71,22 +87,84 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (!LIVE) await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
     setData(d => d.notices.length ? d : { ...d, notices: [{ id: uid(), at: Date.now(), title: 'Welcome to The Gift Collective', body: 'Free delivery on orders above ₹3,000.', read: false }] });
   }, []);
-  const signOut = useCallback(async () => { try { await authApi.logout(); } catch { /* token may be gone */ } await setToken(null).catch(() => {}); await AsyncStorage.removeItem(USER_KEY); setUser(null); }, []);
+  const signOut = useCallback(async () => {
+    try { await authApi.logout(); } catch { /* token may be gone */ }
+    await setToken(null).catch(() => {}); await AsyncStorage.removeItem(USER_KEY); setUser(null);
+    if (LIVE) { setLines([]); setSlugs([]); client.removeQueries({ queryKey: ['cart'] }); client.removeQueries({ queryKey: ['wish'] }); }
+  }, [client]);
   const updateUser = useCallback((p: Partial<User>) => setUser(u => { if (!u) return u; const n = { ...u, ...p }; AsyncStorage.setItem(USER_KEY, JSON.stringify(n)); return n; }), []);
 
-  const cart = useMemo<CartCtx>(() => ({
-    lines, count: lines.reduce((n, l) => n + l.qty, 0), total: lines.reduce((n, l) => n + (l.price ?? 0) * l.qty, 0),
-    add: (c, qty = 1, o) => setLines(ls => {
-      const key = o?.custom ? `custom-${uid()}` : o?.variant ? `${c.slug}|${o.variant}` : c.slug;
-      const hit = ls.find(l => l.key === key);
-      if (hit) return ls.map(l => l.key === key ? { ...l, qty: Math.min(MAX_QTY, l.qty + qty) } : l);
-      return [...ls, { key, slug: c.slug, name: c.name, brand: c.brand, price: o?.price ?? c.price, image: c.image?.url ?? null, qty, variant: o?.variant, custom: o?.custom }];
-    }),
-    setQty: (key, qty) => setLines(ls => ls.map(l => l.key === key ? { ...l, qty: Math.max(1, Math.min(MAX_QTY, qty)) } : l)),
-    remove: key => setLines(ls => ls.filter(l => l.key !== key)),
-    clear: () => setLines([]),
-  }), [lines]);
-  const wish = useMemo<Wish>(() => ({ slugs, has: s => slugs.includes(s), toggle: s => setSlugs(a => a.includes(s) ? a.filter(x => x !== s) : [...a, s]) }), [slugs]);
+  // At sign-in, what was saved on the device moves to the account. It stays on the device if sending fails.
+  // Runs at sign-in and app start only: later changes go straight to the server.
+  const merging = useRef(false);
+  useEffect(() => {
+    if (!synced || !hydrated || merging.current) return;
+    const items = lines.filter(l => !l.custom).map(l => ({ slug: l.slug, variantId: l.variantId ?? '' }));
+    if (!items.length && !slugs.length) return;
+    merging.current = true;
+    (async () => {
+      if (items.length && await remoteCart.run(() => cartApi.send({ op: 'merge', items }), undefined, true)) setLines(ls => ls.filter(l => l.custom));
+      if (slugs.length && await remoteWish.run(() => wishApi.send({ op: 'merge', slugs }), undefined, true)) setSlugs([]);
+    })().finally(() => { merging.current = false; });
+  }, [synced, hydrated, user?.id]);
+
+  const cart = useMemo<CartCtx>(() => {
+    const server = synced ? remoteCart.data?.lines ?? [] : [];
+    // Signed in, only custom hampers are still device-only.
+    const all = synced ? [...server.map(fromServer), ...lines.filter(l => l.custom)] : lines;
+    const change = (op: CartOp, guess: (ls: ServerLine[]) => ServerLine[]) => { remoteCart.run(() => cartApi.send(op), d => ({ ...d, lines: guess(d.lines) })); };
+    const savedLine = (key: string) => server.find(l => lineKey(l.slug, l.variantId) === key);
+    return {
+      lines: all,
+      count: all.reduce((n, l) => n + l.qty, 0),
+      total: all.reduce((n, l) => n + (l.soldOut ? 0 : (l.price ?? 0) * l.qty), 0),
+      loading: remoteCart.loading, error: remoteCart.error, retry: remoteCart.refresh,
+      add: (c, qty = 1, o) => {
+        const variantId = o?.variantId ?? '';
+        if (synced && !o?.custom) {
+          const line: ServerLine = { slug: c.slug, variantId, name: c.name, brand: c.brand, image: c.image?.url ?? null, qty: 1, path: c.path, hamper: false, variant: o?.variant ?? null, parts: [], price: o?.price ?? c.price, soldOut: false };
+          // The server adds one at a time.
+          for (let i = 0; i < qty; i++) change({ op: 'add', slug: c.slug, variantId }, ls => ls.some(l => sameLine(l, line))
+            ? ls.map(l => sameLine(l, line) ? { ...l, qty: clamp(l.qty + 1) } : l) : [...ls, line]);
+          return;
+        }
+        setLines(ls => {
+          const key = o?.custom ? `custom-${uid()}` : lineKey(c.slug, variantId);
+          const hit = ls.find(l => l.key === key);
+          if (hit) return ls.map(l => l.key === key ? { ...l, qty: clamp(l.qty + qty) } : l);
+          return [...ls, { key, slug: c.slug, variantId, name: c.name, brand: c.brand, price: o?.price ?? c.price, image: c.image?.url ?? null, qty, variant: o?.variant, custom: o?.custom }];
+        });
+      },
+      setQty: (key, qty) => {
+        const l = savedLine(key);
+        if (l) change({ op: 'qty', slug: l.slug, variantId: l.variantId, qty: clamp(qty) }, ls => ls.map(x => sameLine(x, l) ? { ...x, qty: clamp(qty) } : x));
+        else setLines(ls => ls.map(x => x.key === key ? { ...x, qty: clamp(qty) } : x));
+      },
+      remove: key => {
+        const l = savedLine(key);
+        if (l) change({ op: 'remove', slug: l.slug, variantId: l.variantId }, ls => ls.filter(x => !sameLine(x, l)));
+        else setLines(ls => ls.filter(x => x.key !== key));
+      },
+      clear: () => { setLines([]); if (synced) change({ op: 'clear' }, () => []); },
+    };
+  }, [synced, lines, remoteCart.data, remoteCart.loading, remoteCart.error, remoteCart.run, remoteCart.refresh]);
+
+  const wish = useMemo<Wish>(() => {
+    const items = synced ? remoteWish.data?.items ?? [] : undefined;
+    const list = items ? items.map(i => i.slug) : slugs;
+    return {
+      slugs: list, items, has: s => list.includes(s),
+      loading: remoteWish.loading, error: remoteWish.error, retry: remoteWish.refresh,
+      toggle: (slug, card) => {
+        if (!synced) { setSlugs(a => a.includes(slug) ? a.filter(x => x !== slug) : [...a, slug]); return; }
+        // Without the list we can't tell whether this adds or removes.
+        if (!remoteWish.data) return;
+        remoteWish.run(() => wishApi.send({ op: 'toggle', slug }), d => ({
+          items: d.items.some(i => i.slug === slug) ? d.items.filter(i => i.slug !== slug) : card ? [...d.items, card] : d.items,
+        }));
+      },
+    };
+  }, [synced, slugs, remoteWish.data, remoteWish.loading, remoteWish.error, remoteWish.run, remoteWish.refresh]);
 
   const dataCtx = useMemo<DataCtx>(() => ({
     ...data, unread: data.notices.filter(n => !n.read).length,

@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, Button, Skeleton, ErrorRetry, formatINR } from '@tgc/ui';
 import { catalogue, img } from '../../src/api';
 import { PAD, ProductTile } from '../../src/ui';
-import { MAX_QTY, useCart, useWishlist } from '../../src/session';
+import { MAX_QTY, lineKey, useCart, useWishlist } from '../../src/session';
 
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -26,7 +26,9 @@ export default function ProductScreen() {
   const v = variants[vi];
   const price = v?.price ?? p.price;
   const vLabel = v?.title;
-  const key = vLabel ? `${p.slug}|${vLabel}` : p.slug;
+  // Same choice as the website: the picked option, else the first available variant, even when there is only one.
+  const variantId = (v ?? p.variants.find(x => x.availableForSale) ?? p.variants[0])?.id ?? '';
+  const key = lineKey(p.slug, variantId);
   const inCart = cart.lines.find(l => l.key === key)?.qty ?? 0;
   const unavailable = p.soldOut || (v ? !v.availableForSale : false);
   const enquire = p.enquireOnly || !p.priceVisible || !price;
@@ -35,7 +37,7 @@ export default function ProductScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ headerRight: () => (
-        <Pressable onPress={() => wish.toggle(p.slug)} hitSlop={10} testID="product-wish"><Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.danger : colors.ink} /></Pressable>) }} />
+        <Pressable onPress={() => wish.toggle(p.slug, card)} hitSlop={10} testID="product-wish"><Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.danger : colors.ink} /></Pressable>) }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <FlatList data={images} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(a, i) => a.url + i}
           onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
@@ -80,7 +82,7 @@ export default function ProductScreen() {
       <View style={s.bar}>
         {!enquire && !unavailable ? (
           <Button title={inCart >= MAX_QTY ? `Max ${MAX_QTY} in cart` : inCart ? `Add another (${inCart} in cart)` : 'Add to cart'}
-            disabled={inCart >= MAX_QTY} onPress={() => cart.add(card, 1, { variant: vLabel, price: price ?? undefined })} />
+            disabled={inCart >= MAX_QTY} onPress={() => cart.add(card, 1, { variant: vLabel, variantId, price: price ?? undefined })} />
         ) : unavailable ? <Button title="Sold out" kind="ghost" disabled onPress={() => {}} />
           : <Button title="Enquire with the maker" kind="ghost" onPress={() => router.push({ pathname: '/bespoke', params: { product: p.name } })} />}
         {inCart ? <Button title="View cart" kind="ghost" onPress={() => router.push('/(tabs)/cart')} style={{ marginTop: 8 }} /> : null}

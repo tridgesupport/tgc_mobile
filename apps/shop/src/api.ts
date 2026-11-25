@@ -31,6 +31,12 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 /** Web image URLs are relative (/api/image?url=...): point them at the site. */
 export const img = (u?: string | null) => (!u ? null : u.startsWith('/') ? BASE + u : u);
 
+/** Like `img`, plus the token for the customer's own hamper pictures. */
+export const imgSource = (u?: string | null) => {
+  const uri = img(u) ?? undefined;
+  return token && u?.startsWith('/api/hampers/') ? { uri, headers: { Authorization: `Bearer ${token}` } } : { uri };
+};
+
 export const LIVE = process.env.EXPO_PUBLIC_SHOP_API === 'live';
 
 export type Asset = { url: string; type: 'image' | 'video' };
@@ -40,10 +46,22 @@ export type Product = { id?: string; enquireOnly?: boolean; name: string; slug: 
 export type TreeNode = { id: string; name: string; slug: string; path: string; kind: string; productCount: number; children: TreeNode[] };
 export type User = { id: string; email: string | null; name: string | null; phone: string | null };
 
+export type PriceRange = '0-2500' | '2500-5000' | '5000-10000' | '10000-20000' | '20000+';
+export type CatalogueSort = 'selection' | 'low' | 'high' | 'name';
+export type ListQuery = { path?: string; q?: string; offset?: number; limit?: number; sort?: CatalogueSort; brands?: string[]; prices?: PriceRange[] };
+/** `total` counts the filtered list; `all` and `brands` describe it before brand/price filtering. */
+export type ListPage = { items: Card[]; total: number; all: number; brands: string[] };
+
+function listQuery(p: ListQuery) {
+  const s = new URLSearchParams({ path: p.path ?? '', q: p.q ?? '', offset: String(p.offset ?? 0), limit: String(p.limit ?? 24), sort: p.sort ?? 'selection' });
+  p.brands?.forEach(b => s.append('brand', b));
+  p.prices?.forEach(r => s.append('price', r));
+  return s.toString();
+}
+
 const liveCatalogue = {
   tree: () => api<{ tree: TreeNode[] }>('/api/m/catalogue/tree').then(r => r.tree),
-  list: (p: { path?: string; q?: string; offset?: number; limit?: number }) =>
-    api<{ items: Card[]; total: number }>(`/api/m/catalogue/list?${new URLSearchParams({ path: p.path ?? '', q: p.q ?? '', offset: String(p.offset ?? 0), limit: String(p.limit ?? 24) })}`),
+  list: (p: ListQuery) => api<ListPage>(`/api/m/catalogue/list?${listQuery(p)}`),
   product: (slug: string) => api<{ product: Product; path: string }>(`/api/m/catalogue/product?${slug.startsWith('id:') ? 'id=' + encodeURIComponent(slug.slice(3)) : 'slug=' + encodeURIComponent(slug)}`),
 };
 
@@ -53,6 +71,39 @@ const liveAuth = {
   me: () => api<{ user: User }>('/api/m/auth/me'),
   logout: () => api<{ ok: true }>('/api/m/auth/logout', { method: 'POST', body: {} }),
   forgot: (email: string) => api<{ ok: true }>('/api/m/auth/forgot', { body: { email } }),
+};
+
+export type ServerLine = { slug: string; variantId: string; name: string; brand: string; image: string | null; qty: number; path: string; hamper: boolean; variant: string | null; parts: string[]; price: number | null; soldOut: boolean };
+export type LineRef = { slug: string; variantId: string };
+export type CartOp =
+  | ({ op: 'add' | 'remove' } & LineRef)
+  | ({ op: 'qty'; qty: number } & LineRef)
+  | { op: 'clear' }
+  | { op: 'merge'; items: LineRef[] };
+export type WishOp = { op: 'toggle'; slug: string } | { op: 'merge'; slugs: string[] };
+export type CartData = { lines: ServerLine[]; requiresInquiry?: boolean };
+export type WishData = { items: Card[] };
+
+// Signed-in cart and wishlist: the same rows the website uses. Live only; demo mode keeps them on the device.
+export const cartApi = {
+  get: () => api<CartData>('/api/m/cart'),
+  send: (op: CartOp) => api<CartData>('/api/m/cart', { body: op }),
+};
+export const wishApi = {
+  get: () => api<WishData>('/api/m/wishlist'),
+  send: (op: WishOp) => api<WishData>('/api/m/wishlist', { body: op }),
+};
+
+// The AI hampers made from a search: the same ones the website shows. Signed in, live only.
+export type HamperSummary = { id: string; batchId: string | null; title: string; request: string | null; status: 'generating' | 'ready' | 'failed'; totalInr: number | null; error: string | null; image: string | null };
+export type HamperDetail = Pick<HamperSummary, 'id' | 'title' | 'status' | 'totalInr' | 'error' | 'image'> & {
+  caption: string | null; description: string;
+  items: { id: string; name: string; brand: string | null; priceInr: number | null; imageUrl: string | null; slug: string | null }[];
+};
+export const hamperApi = {
+  start: (body: { request: string; budget: number | null; productIds: string[] }) => api<{ batchId: string | null; ids: string[]; message: string }>('/api/hampers/ai', { body }),
+  list: () => api<{ hampers: HamperSummary[] }>('/api/m/hampers').then(r => r.hampers),
+  get: (id: string) => api<{ hamper: HamperDetail }>(`/api/m/hampers/${encodeURIComponent(id)}`).then(r => r.hamper),
 };
 
 export const catalogue: typeof liveCatalogue = LIVE ? liveCatalogue : (mock.catalogue as unknown as typeof liveCatalogue);

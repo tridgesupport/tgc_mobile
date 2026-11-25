@@ -12,18 +12,26 @@ export default function Shop() {
   const [q, setQ] = useState('');
   const searching = q.trim().length >= 2;
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['tree'], queryFn: catalogue.tree });
-  const res = useQuery({ queryKey: ['search', q], queryFn: () => catalogue.list({ q: q.trim(), limit: 24 }), enabled: searching });
+  const res = useQuery({ queryKey: ['search', q], queryFn: () => catalogue.list({ q: q.trim(), limit: 60 }), enabled: searching });
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: PAD, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Text style={s.title}>Shop</Text>
-        <SearchBar value={q} onChangeText={setQ} placeholder="Search gifts, brands…" />
+        <View style={{ marginHorizontal: -PAD }}>
+          <SearchBar value={q} onChangeText={setQ} placeholder="Search gifts, brands…" />
+        </View>
         {searching ? (
           <View style={{ marginTop: 16 }}>
-            {res.isLoading ? <Skeleton height={200} count={2} /> : !res.data?.items.length ? <EmptyState text={`No gifts match "${q}".`} /> : (
+            {res.isLoading ? <Skeleton height={200} count={2} /> : res.error ? <ErrorRetry message={(res.error as Error).message} onRetry={res.refetch} /> : !res.data?.items.length ? <EmptyState text={`No exact matches for "${q}".`} /> : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
                 {res.data.items.map(i => <ProductTile key={i.slug} item={i} />)}
               </View>
+            )}
+            {res.data && res.data.total > res.data.items.length ? <Text style={s.more}>Showing {res.data.items.length} of {res.data.total}. Type more to narrow it down.</Text> : null}
+            {res.isLoading ? null : (
+              <Pressable style={s.describe} onPress={() => router.push({ pathname: '/(tabs)/find', params: { q: q.trim() } })} testID="search-describe">
+                <Text style={s.describeText}>Cannot see it? <Text style={s.link}>Describe it instead →</Text></Text>
+              </Pressable>
             )}
           </View>
         ) : (
@@ -54,4 +62,8 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.sand, gap: 8 },
   rowText: { flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
   count: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
+  more: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted, textAlign: 'center' },
+  describe: { paddingVertical: 20, alignItems: 'center' },
+  describeText: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  link: { color: colors.ink, textDecorationLine: 'underline' },
 });

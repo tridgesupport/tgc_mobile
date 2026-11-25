@@ -1,3 +1,4 @@
+import type { ListQuery, PriceRange } from '../api';
 import type { Asset, Card, Product, TreeNode, Variant } from '../api';
 
 /** Self-contained demo catalogue so the app runs with no backend. Images are seeded placeholders. */
@@ -108,20 +109,24 @@ export const toCard = (p: MockProduct, path?: string): Card => ({
   image: p.assets[0] ?? null, path: path ?? p.paths[0] ?? '', isHamper: !!p.hamperItems?.length,
 });
 
-export type ListParams = { path?: string; q?: string; offset?: number; limit?: number; brand?: string; min?: number; max?: number; sort?: 'featured' | 'low' | 'high' };
+const inRange = (price: number, r: PriceRange) => {
+  const [min, max] = r.split(/[-+]/).map(Number);
+  return (min === 0 || price > min) && (!max || price <= max);
+};
 
-export function listProducts(p: ListParams) {
+export function listProducts(p: ListQuery) {
   let items = PRODUCTS.filter(x => !p.path || inPath(x, p.path));
   const term = (p.q ?? '').trim().toLowerCase();
   if (term.length >= 2) items = items.filter(x => `${x.name} ${x.brand} ${x.description} ${x.tags.join(' ')}`.toLowerCase().includes(term));
-  const facetBrands = [...new Set(items.map(x => x.brand))].sort();
-  if (p.brand) items = items.filter(x => x.brand === p.brand);
-  if (p.min != null) items = items.filter(x => (x.price ?? 0) >= p.min!);
-  if (p.max != null) items = items.filter(x => (x.price ?? 0) <= p.max!);
-  if (p.sort === 'low') items = [...items].sort((a, b) => (a.price ?? 1e9) - (b.price ?? 1e9));
+  const brands = [...new Set(items.map(x => x.brand))].sort();
+  const all = items.length;
+  if (p.brands?.length) items = items.filter(x => p.brands!.includes(x.brand));
+  if (p.prices?.length) items = items.filter(x => p.prices!.some(r => inRange(x.price ?? 0, r)));
+  if (p.sort === 'low') items = [...items].sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
   if (p.sort === 'high') items = [...items].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
+  if (p.sort === 'name') items = [...items].sort((a, b) => a.name.localeCompare(b.name));
   const off = p.offset ?? 0, lim = p.limit ?? 12;
-  return { items: items.slice(off, off + lim).map(x => toCard(x, p.path || undefined)), total: items.length, brands: facetBrands };
+  return { items: items.slice(off, off + lim).map(x => toCard(x, p.path || undefined)), total: items.length, all, brands };
 }
 
 export const byId = (id: string) => PRODUCTS.find(p => p.id === id || p.slug === id);

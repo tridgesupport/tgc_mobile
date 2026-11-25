@@ -20,8 +20,10 @@ export default function RegisterAccount() {
     setBusy(true); setError('');
     try {
       const r = await storeApi.register(email.trim(), pw);
-      if (r.token && r.user) await setSession(r.token, r.user);
-      else router.replace('/login');
+      if (r.token && r.user) {
+        await setSession(r.token, r.user);
+        router.replace('/');
+      } else router.replace('/login');
     } catch (e: any) {
       setError(e?.message || 'Could not create the account.');
     } finally { setBusy(false); }

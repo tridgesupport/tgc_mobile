@@ -1,5 +1,5 @@
-import type { Card, Product, User } from '../api';
-import { PRODUCTS, buildTree, byId, listProducts, toCard, type ListParams, type MockProduct } from './catalogue';
+import type { Card, ListQuery, Product, User } from '../api';
+import { PRODUCTS, buildTree, byId, listProducts, toCard, type MockProduct } from './catalogue';
 
 /** In-memory "server" used when EXPO_PUBLIC_SHOP_API is not 'live'. */
 const wait = <T,>(v: T, ms = 220) => new Promise<T>(r => setTimeout(() => r(v), ms));
@@ -12,7 +12,7 @@ const strip = (p: MockProduct): Product => {
 
 export const catalogue = {
   tree: () => wait(buildTree()),
-  list: (p: { path?: string; q?: string; offset?: number; limit?: number } & Partial<ListParams>) => wait(listProducts(p)),
+  list: (p: ListQuery) => wait(listProducts(p)),
   product: (slug: string) => {
     const p = byId(slug.startsWith('id:') ? slug.slice(3) : slug);
     if (!p) return Promise.reject(new MockError('This gift is no longer available.', 404));
