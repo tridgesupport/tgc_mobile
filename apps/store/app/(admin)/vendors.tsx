@@ -29,7 +29,7 @@ export default function Vendors() {
         ListEmptyComponent={<EmptyState text="No vendors." />}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         renderItem={({ item }: { item: Vendor }) => (
-          <Card onPress={() => router.push({ pathname: '/(admin)/vendor/[id]', params: { id: item.id } })}>
+          <Card onPress={() => router.push({ pathname: '/vendor/[id]', params: { id: item.id } })}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Body style={{ fontWeight: '600', flex: 1 }} numberOfLines={1}>{item.brand_name || item.id}</Body>
               {item.status ? <Badge text={item.status} tone={item.status === 'active' ? 'ok' : 'warn'} /> : null}

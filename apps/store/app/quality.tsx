@@ -11,9 +11,10 @@ export default function Quality() {
   const qc = useQueryClient();
   const [f, setF] = useState<Filter>('blockers');
   const b = useQuery({ queryKey: ['quality-blockers'], queryFn: storeApi.qualityBlockers, staleTime: 30_000 });
+  const status = f === 'warnings' ? 'warnings' : 'blockers'; // "Sent" is a filter over the blockers list
   const l = useQuery({
-    queryKey: ['quality-list', f], staleTime: 30_000,
-    queryFn: () => storeApi.qualityList({ status: f === 'warnings' ? 'warnings' : 'blockers' }),
+    queryKey: ['quality-list', status], staleTime: 30_000,
+    queryFn: () => storeApi.qualityList({ status }),
   });
   const recheck = useMutation({
     mutationFn: (id: string) => storeApi.productRecheck(id),
@@ -43,7 +44,6 @@ export default function Quality() {
       <Segmented value={f} onChange={setF} options={[{ value: 'blockers', label: 'Blockers' }, { value: 'sent', label: 'Sent' }, { value: 'warnings', label: 'Warnings' }]} />
     </View>
   );
-  if (l.isLoading) return <Skeleton />;
   if (l.isError && !l.data) return <ErrorRetry message={(l.error as Error).message} onRetry={() => l.refetch()} />;
   return (
     <View style={{ flex: 1 }}>
@@ -52,7 +52,7 @@ export default function Quality() {
         data={rows} keyExtractor={(r) => r.id} ListHeaderComponent={header}
         contentContainerStyle={{ paddingBottom: 24 }} initialNumToRender={10}
         refreshControl={<RefreshControl refreshing={l.isRefetching} onRefresh={() => { void l.refetch(); void b.refetch(); }} />}
-        ListEmptyComponent={<EmptyState text="Nothing here." />}
+        ListEmptyComponent={l.isLoading ? <Skeleton /> : <EmptyState text="Nothing here." />}
         renderItem={({ item }) => (
           <Card style={{ marginHorizontal: 16, marginBottom: 10 }}>
             <Row>
@@ -66,8 +66,8 @@ export default function Quality() {
                 </Row>
               </View>
             </Row>
-            {(item.reasons || item.issues || []).map((r: any, i: number) => (
-              <Body key={i} muted style={{ marginTop: 4 }}>• {r.label || r.code}{r.detail ? `: ${r.detail}` : ''}</Body>
+            {(item.reasons?.length ? item.reasons : item.issues || []).map((r: any, i: number) => (
+              <Body key={i} muted style={{ marginTop: 4 }}>• {r.label || r.admin_message || r.code}{r.detail ? `: ${r.detail}` : ''}</Body>
             ))}
             <ActionButton title="Re-check" kind="ghost" loading={recheck.isPending && recheck.variables === item.id} onPress={() => recheck.mutate(item.id)} />
           </Card>

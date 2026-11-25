@@ -53,7 +53,7 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search' }: { val
 
 export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
       {options.map((o) => (
         <Pressable key={o.value} onPress={() => onChange(o.value)} style={[s.seg, value === o.value && s.segOn]}>
           <Text style={[s.segText, value === o.value && { color: '#fff' }]}>{o.label}</Text>
@@ -119,11 +119,11 @@ export function ImagePickGrid({ urls, selected, onChange }: { urls: string[]; se
 
 /** Generic paged list: FlashList + useInfiniteQuery with pull-to-refresh and infinite scroll. */
 export function PagedList<T>({
-  queryKey, fetchPage, getItems, getTotal, renderItem, keyExtractor, header, empty = 'Nothing here.', pageSize = PAGE, staleTime = 60_000,
+  queryKey, fetchPage, getItems, getTotal, renderItem, keyExtractor, header, empty = 'Nothing here.', pageSize = PAGE, staleTime = 60_000, filter,
 }: {
   queryKey: QueryKey; fetchPage: (offset: number) => Promise<any>; getItems: (page: any) => T[]; getTotal?: (page: any) => number;
   renderItem: (item: T) => React.ReactElement; keyExtractor: (item: T) => string; header?: React.ReactElement; empty?: string;
-  pageSize?: number; staleTime?: number;
+  pageSize?: number; staleTime?: number; filter?: (item: T) => boolean; // display only, paging counts every row
 }) {
   const q = useInfiniteQuery({
     queryKey, staleTime, initialPageParam: 0,
@@ -136,7 +136,8 @@ export function PagedList<T>({
       return n < pageSize ? undefined : loaded;
     },
   });
-  const items = q.data?.pages.flatMap(getItems) ?? [];
+  const all = q.data?.pages.flatMap(getItems) ?? [];
+  const items = filter ? all.filter(filter) : all;
   if (q.isLoading) return <View style={{ flex: 1 }}>{header}<Skeleton /></View>;
   if (q.isError && !q.data) return <View style={{ flex: 1 }}>{header}<ErrorRetry message={(q.error as Error).message} onRetry={() => q.refetch()} /></View>;
   return (

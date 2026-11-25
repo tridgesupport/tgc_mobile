@@ -154,7 +154,10 @@ export const storeApi = {
   approvedCatalogue: (offset = 0, o: { level_1?: string; brand?: string; homepage?: boolean; removed?: boolean } = {}) =>
     request<{ count: number; products: any[] }>(`/api/catalogue?${qs({
       admin: 'true', limit: 50, offset, level_1: o.level_1, brand: o.brand,
-      homepage: o.homepage ? 'true' : undefined, include_vendor_removed: o.removed ? 'true' : undefined })}`),
+      homepage: o.homepage ? 'true' : undefined, include_vendor_removed: o.removed ? 'true' : undefined })}`)
+      // The list uses CSV column names; the PATCH body (and the screens) use DB names.
+      .then((r) => ({ ...r, products: (r.products ?? []).map((p) => ({
+        ...p, title: p.product_name, description: p.product_description, vendor_brand_name: p.brand })) })),
   patchCatalogue: (id: string, body: Record<string, unknown>) =>
     request<any>(`/api/catalogue/${id}`, { method: 'PATCH', body }),
   pdfImports: (status?: string) => request<{ items: any[] }>(`/api/admin/pdf-imports?${qs({ status })}`),

@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { storeApi } from '@tgc/core';
-import { Badge, Body, Button, Card, EmptyState, ErrorRetry, Row, Skeleton } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Skeleton } from '@tgc/ui';
 
 export default function AdminBespoke() {
   const qc = useQueryClient();
@@ -32,7 +32,7 @@ export default function AdminBespoke() {
           </Row>
           <Body muted>{item.user_email} · invited {item.invited}, emailed {item.emailed}</Body>
           {item.invited > item.emailed && (
-            <Button title="Resend emails" kind="ghost" style={{ marginTop: 8 }} loading={resend.isPending && resend.variables === item.id} onPress={() => resend.mutate(item.id)} />
+            <ActionButton title="Resend emails" kind="ghost" style={{ marginTop: 8 }} loading={resend.isPending && resend.variables === item.id} onPress={() => resend.mutate(item.id)} />
           )}
         </Card>
       )}

@@ -48,7 +48,8 @@ function Approved({ q }: { q: string }) {
     <PagedList<any>
       queryKey={['approved-catalogue', homepage, removed]} pageSize={50} header={header}
       fetchPage={(o) => storeApi.approvedCatalogue(o, { homepage, removed })}
-      getItems={(p) => (p.products ?? []).filter((x: any) => !q || `${x.title} ${x.vendor_brand_name}`.toLowerCase().includes(q.toLowerCase()))}
+      getItems={(p) => p.products ?? []}
+      filter={(x) => !q || `${x.title} ${x.vendor_brand_name}`.toLowerCase().includes(q.toLowerCase())}
       keyExtractor={(r) => r.id} empty="No approved products."
       renderItem={(r) => (
         <Card onPress={() => router.push({ pathname: '/catalogue-edit/[id]', params: { id: r.id, data: JSON.stringify(r) } })}>

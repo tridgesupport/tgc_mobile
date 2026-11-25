@@ -103,7 +103,7 @@ export default function Thread() {
           <Row>
             <Button title="Photo" kind="ghost" onPress={pick} style={{ flex: 1 }} />
             <Button title={creating ? 'Cancel' : 'Product'} kind="ghost" onPress={() => setCreating(!creating)} style={{ flex: 1 }} />
-            <Button title="Send" onPress={() => send.mutate()} loading={send.isPending} disabled={!canSend} style={{ flex: 2 }} />
+            <View style={{ flex: 2 }}><ActionButton title="Send" onPress={() => send.mutate()} loading={send.isPending} disabled={!canSend} /></View>
           </Row>
         </View>
       ) : (

@@ -52,7 +52,7 @@ export default function Levels() {
             <Card style={{ marginHorizontal: 16, marginBottom: 8, borderColor: on ? colors.ok : colors.sand, borderWidth: on ? 2 : 1 }}>
               <Body style={{ fontWeight: '600' }} numberOfLines={2}>{on ? '✓ ' : '○ '}{item.title}</Body>
               <Body muted>{(item.current_levels || []).join(' › ') || '(none)'}</Body>
-              <Body>→ {(item.new_levels || []).join(' › ')}</Body>
+              <Body>→ {(item.new_levels || []).join(' › ') || '(no suggestion)'}</Body>
               <Row style={{ gap: 4, flexWrap: 'wrap' }}>
                 <Badge text={item.source} />
                 {item.sure ? <Badge text="Sure" tone="ok" /> : <Badge text="Unsure" tone="warn" />}

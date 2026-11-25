@@ -1,0 +1,50 @@
+# Admin read-only smoke: opens every admin tab, writes nothing. Runs in Expo Go against a running Metro.
+# Credentials come from the shell (MAESTRO_ADMIN_EMAIL / MAESTRO_ADMIN_PASSWORD), only needed when signed out.
+appId: host.exp.exponent
+---
+# If a pushed screen is open (e.g. AI tools), go back to the tabs first.
+- runFlow:
+    when:
+      visible: "Navigate up"
+    commands:
+      - tapOn: "Navigate up"
+- runFlow:
+    when:
+      visible:
+        id: "login.email"
+    commands:
+      - tapOn:
+          id: "login.email"
+      - inputText: ${MAESTRO_ADMIN_EMAIL}
+      - tapOn:
+          id: "login.password"
+      - inputText: ${MAESTRO_ADMIN_PASSWORD}
+      - hideKeyboard
+      - tapOn:
+          id: "login.submit"
+- extendedWaitUntil:
+    visible:
+      id: "adminTab.index"
+    timeout: 30000
+- tapOn:
+    id: "adminTab.index"
+- assertVisible:
+    id: "adminHome.pending"
+- assertVisible:
+    id: "adminHome.bespoke"
+- tapOn:
+    id: "adminTab.approvals"
+- assertVisible: "Blockers only.*"
+- tapOn:
+    id: "adminTab.vendors"
+- assertVisible: "Search vendors"
+- tapOn:
+    id: "adminTab.catalogue"
+- assertVisible: "PDF imports"
+- tapOn:
+    id: "adminTab.more"
+- assertVisible: "AI tools"
+- tapOn:
+    id: "adminTab.index"
+- assertVisible:
+    id: "adminHome.blockers"

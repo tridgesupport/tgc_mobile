@@ -22,13 +22,13 @@ export default function AdminHome() {
     >
       <Title style={{ marginBottom: 12 }}>Admin</Title>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <Tile label="Pending approvals" value={s.pending_products} tone={s.pending_products ? 'warn' : undefined} onPress={() => router.push('/(admin)/approvals')} />
-        <Tile label="Quality blockers" value={b.isLoading ? '…' : blockers} tone={blockers ? 'danger' : undefined} onPress={() => router.push('/quality')} />
-        <Tile label="PDF imports to review" value={p.isLoading ? '…' : pdfReview} tone={pdfReview ? 'warn' : undefined} onPress={() => router.push('/(admin)/catalogue')} />
-        <Tile label="Vendors" value={s.vendors} onPress={() => router.push('/(admin)/vendors')} />
-        <Tile label="Bespoke requests" value={s.bespoke_requests} onPress={() => router.push('/admin-bespoke')} />
+        <Tile testID="adminHome.pending" label="Pending approvals" value={s.pending_products} tone={s.pending_products ? 'warn' : undefined} onPress={() => router.push('/(admin)/approvals')} />
+        <Tile testID="adminHome.blockers" label="Quality blockers" value={b.isLoading ? '…' : blockers} tone={blockers ? 'danger' : undefined} onPress={() => router.push('/quality')} />
+        <Tile testID="adminHome.pdf" label="PDF imports to review" value={p.isLoading ? '…' : pdfReview} tone={pdfReview ? 'warn' : undefined} onPress={() => router.push('/(admin)/catalogue')} />
+        <Tile testID="adminHome.vendors" label="Vendors" value={s.vendors} onPress={() => router.push('/(admin)/vendors')} />
+        <Tile testID="adminHome.bespoke" label="Bespoke requests" value={s.bespoke_requests} onPress={() => router.push('/admin-bespoke')} />
       </View>
-      {b.data?.last_send ? <Body muted style={{ marginTop: 16 }}>Last blockers email: {String(b.data.last_send)}</Body> : null}
+      {b.data?.last_send ? <Body muted style={{ marginTop: 16 }}>Last blockers email: {String(b.data.last_send.at).slice(0, 16).replace('T', ' ')} by {b.data.last_send.by}</Body> : null}
     </ScrollView>
   );
 }

@@ -70,15 +70,15 @@ export default function Login() {
             </View>
           ))}
         </View>
-        <Input label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+        <Input testID="login.email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
         {mode === 'password' && (
-          <Input label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" onSubmitEditing={signIn} />
+          <Input testID="login.password" label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" onSubmitEditing={signIn} />
         )}
         {mode === 'code' && sent && <Input label="6-digit code" value={code} onChangeText={setCode} keyboardType="number-pad" onSubmitEditing={verifyCode} />}
         {mode === 'link' && sent && <Input label="Link or token" value={magic} onChangeText={setMagic} autoCapitalize="none" />}
         {error ? <Body style={{ color: colors.danger, marginBottom: 12 }}>{error}</Body> : null}
         {info ? <Body muted style={{ marginBottom: 12 }}>{info}</Body> : null}
-        {mode === 'password' && <Button title="Sign in" onPress={signIn} loading={busy} />}
+        {mode === 'password' && <Button testID="login.submit" title="Sign in" onPress={signIn} loading={busy} />}
         {mode === 'code' && (sent
           ? <><Button title="Verify and sign in" onPress={verifyCode} loading={busy} /><View style={{ height: 8 }} /><Button title="Send a new code" kind="ghost" onPress={sendCode} /></>
           : <Button title="Email me a code" onPress={sendCode} loading={busy} />)}

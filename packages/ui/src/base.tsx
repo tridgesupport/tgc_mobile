@@ -17,14 +17,14 @@ export function Body({ children, muted, style, numberOfLines }: { children: Reac
   return <Text numberOfLines={numberOfLines} style={[s.body, muted && { color: colors.muted }, style]}>{children}</Text>;
 }
 
-export function Button({ title, onPress, kind = 'primary', loading, disabled, style }: {
-  title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger'; loading?: boolean; disabled?: boolean; style?: ViewStyle;
+export function Button({ title, onPress, kind = 'primary', loading, disabled, style, testID }: {
+  title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger'; loading?: boolean; disabled?: boolean; style?: ViewStyle; testID?: string;
 }) {
   const bg = kind === 'primary' ? colors.ink : kind === 'danger' ? colors.danger : 'transparent';
   const fg = kind === 'ghost' ? colors.ink : '#fff';
   return (
     <Pressable
-      accessibilityRole="button" onPress={onPress} disabled={disabled || loading}
+      testID={testID} accessibilityRole="button" onPress={onPress} disabled={disabled || loading}
       style={({ pressed }) => [s.btn, { backgroundColor: bg, borderColor: kind === 'ghost' ? colors.sand : bg, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : <Text style={[s.btnText, { color: fg }]}>{title}</Text>}
@@ -41,9 +41,9 @@ export function Input({ label, style, ...p }: TextInputProps & { label?: string 
   );
 }
 
-export function Card({ children, onPress, style }: { children: React.ReactNode; onPress?: () => void; style?: ViewStyle }) {
+export function Card({ children, onPress, style, testID }: { children: React.ReactNode; onPress?: () => void; style?: ViewStyle; testID?: string }) {
   const C: any = onPress ? Pressable : View;
-  return <C onPress={onPress} style={[s.card, style]}>{children}</C>;
+  return <C testID={testID} onPress={onPress} style={[s.card, style]}>{children}</C>;
 }
 
 export function Badge({ text, tone = 'neutral' }: { text: string; tone?: 'neutral' | 'ok' | 'warn' | 'danger' }) {
@@ -51,9 +51,9 @@ export function Badge({ text, tone = 'neutral' }: { text: string; tone?: 'neutra
   return <Text style={[s.badge, { color: c, borderColor: c }]}>{text}</Text>;
 }
 
-export function Tile({ label, value, onPress, tone }: { label: string; value: number | string; onPress?: () => void; tone?: 'warn' | 'danger' }) {
+export function Tile({ label, value, onPress, tone, testID }: { label: string; value: number | string; onPress?: () => void; tone?: 'warn' | 'danger'; testID?: string }) {
   return (
-    <Card onPress={onPress} style={{ flexBasis: '47%', flexGrow: 1 }}>
+    <Card testID={testID} onPress={onPress} style={{ flexBasis: '47%', flexGrow: 1 }}>
       <Text style={[s.tileValue, tone === 'warn' && { color: colors.warn }, tone === 'danger' && { color: colors.danger }]}>{value}</Text>
       <Text style={s.tileLabel}>{label}</Text>
     </Card>

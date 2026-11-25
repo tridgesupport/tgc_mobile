@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth, type BespokeItem } from '@tgc/core';
-import { Badge, Body, Button, Card, EmptyState, ErrorRetry, Row, Skeleton, Title } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Skeleton, Title } from '@tgc/ui';
 
 export default function Bespoke() {
   const { user } = useAuth();
@@ -36,8 +36,8 @@ export default function Bespoke() {
           {r.brief ? <Body numberOfLines={4}>{r.brief}</Body> : null}
           {r.budget_max_paise ? <Body muted>Budget up to ₹{Math.round(r.budget_max_paise / 100)}</Body> : null}
           <Row style={{ marginTop: 10 }}>
-            <Button title="Accept" style={{ flex: 1 }} loading={act.isPending} onPress={() => act.mutate({ rid: r.recipient_id, accept: true })} />
-            <Button title="Decline" kind="ghost" style={{ flex: 1 }} disabled={act.isPending} onPress={() => act.mutate({ rid: r.recipient_id, accept: false })} />
+            <View style={{ flex: 1 }}><ActionButton title="Accept" loading={act.isPending} onPress={() => act.mutate({ rid: r.recipient_id, accept: true })} /></View>
+            <View style={{ flex: 1 }}><ActionButton title="Decline" kind="ghost" disabled={act.isPending} onPress={() => act.mutate({ rid: r.recipient_id, accept: false })} /></View>
           </Row>
         </Card>
       ))}

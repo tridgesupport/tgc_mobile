@@ -96,7 +96,7 @@ export default function Approvals() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => { void q.refetch(); }} />}
         onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
-        ListEmptyComponent={<EmptyState text="Nothing waiting for approval." />}
+        ListEmptyComponent={<EmptyState text={all.length ? 'No matches.' : 'Nothing waiting for approval.'} />}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         renderItem={({ item }: { item: P }) => {
           const sc = scores.data?.scores?.[item.id];

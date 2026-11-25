@@ -1,7 +1,7 @@
 import React from 'react';
 import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { storeApi, useAuth } from '@tgc/core';
+import { storeApi, useAuth, useMode } from '@tgc/core';
 import { useQuery } from '@tanstack/react-query';
 import { Text, View } from 'react-native';
 import { ReadOnlyBanner, colors } from '@tgc/ui';
@@ -24,6 +24,7 @@ const icon = (name: React.ComponentProps<typeof Ionicons>['name']) => ({ color, 
 
 export default function VendorTabs() {
   const { user } = useAuth();
+  const { readOnly } = useMode(); // the banner above already covers the status bar
   if (!user) return <Redirect href="/login" />;
   if (user.role === 'admin') return <Redirect href="/(admin)" />;
   return (
@@ -34,6 +35,7 @@ export default function VendorTabs() {
       tabBarActiveTintColor: colors.ink, tabBarInactiveTintColor: colors.muted,
       tabBarStyle: { backgroundColor: colors.cream, borderTopColor: colors.sand },
       tabBarLabelStyle: { fontFamily: 'Jost_500Medium' },
+      headerStatusBarHeight: readOnly ? 0 : undefined,
       headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: 'Jost_500Medium' },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home-outline') }} />

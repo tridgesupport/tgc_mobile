@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useJob } from '@tgc/core';
 import { ActionButton, Badge, Body, Card, ErrorRetry, Field, Input, Row, Section, Segmented, Skeleton } from '@tgc/ui';
-import { PullReview } from '../../../components/PullReview';
+import { PullReview } from '../../components/PullReview';
 
 const STATUSES = ['pending', 'active', 'paused', 'rejected', 'suspended'];
 const addr = (o: any) => (o && typeof o === 'object' ? Object.values(o).filter(Boolean).join(', ') : o);
