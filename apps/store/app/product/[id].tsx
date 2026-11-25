@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Alert, ScrollView, Switch, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { savePatch, useAuth, type Product, type ProductPatch } from '@tgc/core';
-import { Body, Button, Input, ProductImage, Row, Title } from '@tgc/ui';
+import { savePatch, storeApi, useAuth, type Product, type ProductPatch } from '@tgc/core';
+import { ActionButton, Body, Button, Input, ProductImage, Row, Title } from '@tgc/ui';
 
 export default function ProductEdit() {
   const { data } = useLocalSearchParams<{ id: string; data: string }>();
@@ -14,6 +14,9 @@ export default function ProductEdit() {
   const [days, setDays] = useState(String(p.delivery_days ?? ''));
   const [visible, setVisible] = useState(p.show_product !== false);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
+  const [delReason, setDelReason] = useState('');
+  const [confirmDel, setConfirmDel] = useState(false);
 
   const save = async () => {
     const patch: ProductPatch = {};
@@ -23,7 +26,13 @@ export default function ProductEdit() {
     if (np !== undefined && np !== Number(p.vendor_price ?? p.price)) patch.vendor_price = np;
     if (ns !== undefined && ns !== p.inventory_quantity) patch.inventory_quantity = Math.round(ns);
     if (nd !== undefined && nd !== p.delivery_days) patch.delivery_days = Math.round(nd);
-    if (visible !== (p.show_product !== false)) patch.show_product = visible;
+    if (visible !== (p.show_product !== false)) {
+      patch.show_product = visible;
+      if (!visible) {
+        if (reason.trim().length < 3) return Alert.alert('Tell us why you are hiding this product.');
+        patch.vendor_hide_reason = reason.trim();
+      }
+    }
     if (!Object.keys(patch).length) return router.back();
     setBusy(true);
     try {
@@ -51,7 +60,20 @@ export default function ProductEdit() {
         <Body>Visible on the website</Body>
         <Switch value={visible} onValueChange={setVisible} />
       </View>
-      <Button title="Save" onPress={save} loading={busy} />
+      {!visible && p.show_product !== false ? <Input label="Why are you hiding it? (required)" value={reason} onChangeText={setReason} /> : null}
+      <ActionButton title="Save" onPress={save} loading={busy} />
+      <View style={{ height: 28 }} />
+      {!confirmDel ? <Button title="Delete this product" kind="ghost" onPress={() => setConfirmDel(true)} /> : (
+        <>
+          <Input label="Why are you deleting it? (required)" value={delReason} onChangeText={setDelReason} />
+          <ActionButton title="Delete product" kind="danger" disabled={delReason.trim().length < 3} onPress={async () => {
+            try {
+              await storeApi.patchProduct(user!.vendor_id!, p.id, { vendor_deleted: true, vendor_delete_reason: delReason.trim() });
+              router.back();
+            } catch (e: any) { Alert.alert('Could not delete', e.message); }
+          }} />
+        </>
+      )}
     </ScrollView>
   );
 }

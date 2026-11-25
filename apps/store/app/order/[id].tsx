@@ -3,7 +3,7 @@ import { Alert, ScrollView } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth, type VendorOrder } from '@tgc/core';
-import { Body, Button, Card, Input, Title, formatINR } from '@tgc/ui';
+import { ActionButton, Body, Card, Input, Title, formatINR } from '@tgc/ui';
 
 export default function OrderDetail() {
   const { data } = useLocalSearchParams<{ id: string; data: string }>();
@@ -13,6 +13,7 @@ export default function OrderDetail() {
   const qc = useQueryClient();
   const [tracking, setTracking] = useState(o.tracking_number ?? '');
   const [url, setUrl] = useState(o.tracking_url ?? '');
+  const [ship, setShip] = useState((o as any).shipping_order_id ?? '');
   const [busy, setBusy] = useState(false);
   const addr = o.shipping_address ? Object.values(o.shipping_address).filter(Boolean).join(', ') : '—';
 
@@ -20,7 +21,7 @@ export default function OrderDetail() {
     if (!tracking.trim()) return Alert.alert('Add a tracking number first.');
     setBusy(true);
     try {
-      await storeApi.patchOrder(user!.vendor_id!, o.id, { tracking_number: tracking.trim(), tracking_url: url.trim() });
+      await storeApi.patchOrder(user!.vendor_id!, o.id, { tracking_number: tracking.trim(), tracking_url: url.trim(), shipping_order_id: ship.trim() || undefined });
       await qc.invalidateQueries({ queryKey: ['orders'] });
       await qc.invalidateQueries({ queryKey: ['vendor-summary'] });
       router.back();
@@ -46,7 +47,8 @@ export default function OrderDetail() {
       </Card>
       <Input label="Tracking number" value={tracking} onChangeText={setTracking} autoCapitalize="characters" />
       <Input label="Tracking link (optional)" value={url} onChangeText={setUrl} autoCapitalize="none" keyboardType="url" />
-      <Button title={o.tracking_number ? 'Update tracking' : 'Mark as shipped'} onPress={save} loading={busy} />
+      <Input label="Shipping order ID (optional)" value={ship} onChangeText={setShip} autoCapitalize="none" />
+      <ActionButton title={o.tracking_number ? 'Update tracking' : 'Mark as shipped'} onPress={save} loading={busy} />
     </ScrollView>
   );
 }

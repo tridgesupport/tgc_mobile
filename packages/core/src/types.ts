@@ -23,6 +23,7 @@ export interface Product {
 export interface ProductPatch {
   vendor_price?: number; inventory_quantity?: number; delivery_days?: number; show_product?: boolean;
   title?: string; description?: string;
+  vendor_hide_reason?: string; vendor_deleted?: boolean; vendor_delete_reason?: string;
 }
 export interface QualityProduct {
   id: string; title: string; image: string | null; rechecking: boolean;

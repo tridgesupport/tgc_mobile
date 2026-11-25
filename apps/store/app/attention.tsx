@@ -2,14 +2,16 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth, type QualityProduct } from '@tgc/core';
-import { Badge, Body, Button, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Skeleton } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Skeleton } from '@tgc/ui';
 
 function Item({ p, vid }: { p: QualityProduct; vid: string }) {
   const qc = useQueryClient();
   const [note, setNote] = useState('');
   const m = useMutation({
-    mutationFn: (action: 'fixed_recheck' | 'keep_as_is') =>
-      storeApi.qualityResponse(vid, p.id, { action, note: note.trim() || undefined }),
+    mutationFn: async (action: 'fixed_recheck' | 'keep_as_is') => {
+      if (action === 'keep_as_is' && note.trim().length < 3) throw new Error('Add a short note explaining why you are keeping it as is.');
+      return storeApi.qualityResponse(vid, p.id, { action, note: note.trim() || undefined });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['quality', vid] });
       qc.invalidateQueries({ queryKey: ['vendor-summary', vid] });
@@ -36,10 +38,10 @@ function Item({ p, vid }: { p: QualityProduct; vid: string }) {
           You replied: {p.your_last_response.action === 'fixed_recheck' ? 'fixed' : 'keep as is'}
         </Body>
       )}
-      <Input placeholder="Note (optional)" value={note} onChangeText={setNote} style={{ marginTop: 10 }} />
+      <Input placeholder="Note (required for Keep as is)" value={note} onChangeText={setNote} style={{ marginTop: 10 }} />
       <Row>
-        <Button title="I fixed it" style={{ flex: 1 }} loading={m.isPending} onPress={() => m.mutate('fixed_recheck')} />
-        <Button title="Keep as is" kind="ghost" style={{ flex: 1 }} disabled={m.isPending} onPress={() => m.mutate('keep_as_is')} />
+        <ActionButton title="I fixed it" style={{ flex: 1 }} loading={m.isPending} onPress={() => m.mutate('fixed_recheck')} />
+        <ActionButton title="Keep as is" kind="ghost" style={{ flex: 1 }} disabled={m.isPending} onPress={() => m.mutate('keep_as_is')} />
       </Row>
       {m.isError && <Body style={{ color: '#A63D2F' }}>{(m.error as Error).message}</Body>}
     </Card>

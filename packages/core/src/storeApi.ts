@@ -24,7 +24,7 @@ export const storeApi = {
   patchVendor: (v: string, body: Partial<Vendor>) => request(`/api/vendors/${v}`, { method: 'PATCH', body }),
   orders: (v: string, offset = 0) =>
     request<{ items: VendorOrder[] }>(`/api/vendors/${v}/orders?${qs({ limit: PAGE, offset })}`),
-  patchOrder: (v: string, oid: string, body: { tracking_number?: string; tracking_url?: string }) =>
+  patchOrder: (v: string, oid: string, body: { tracking_number?: string; tracking_url?: string; shipping_order_id?: string }) =>
     request(`/api/vendors/${v}/orders/${oid}`, { method: 'PATCH', body }),
   catalogue: (v: string, offset = 0, search = '') =>
     request<{ count: number; items: Product[] }>(`/api/vendors/${v}/catalogue?${qs({ limit: PAGE, offset, q: search })}`),
@@ -86,10 +86,10 @@ export const storeApi = {
     return request<any>(`/api/vendors/${v}/pdf-imports${force ? '?force=true' : ''}`, { method: 'POST', form, timeoutMs: 120000 });
   },
   vendorPdfImports: (v: string) => request<{ items: any[] }>(`/api/vendors/${v}/pdf-imports`),
-  bespokeUpload: (v: string, rid: string, file: FileRef) => {
+  bespokeUpload: (v: string, rid: string, files: FileRef[]) => {
     const form = new FormData();
-    form.append('file', file as any);
-    return request<any>(`/api/vendors/${v}/bespoke/${rid}/upload`, { method: 'POST', form, timeoutMs: 60000 });
+    files.forEach((f) => form.append('files', f as any));
+    return request<{ urls: string[] }>(`/api/vendors/${v}/bespoke/${rid}/upload`, { method: 'POST', form, timeoutMs: 60000 });
   },
   bespokeCreateProduct: (v: string, rid: string, body: Record<string, unknown>) =>
     request<any>(`/api/vendors/${v}/bespoke/${rid}/product`, { method: 'POST', body }),
