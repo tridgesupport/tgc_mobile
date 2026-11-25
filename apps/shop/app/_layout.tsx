@@ -1,0 +1,45 @@
+import React, { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-garamond';
+import { Jost_400Regular, Jost_500Medium } from '@expo-google-fonts/jost';
+import { colors } from '@tgc/ui';
+import { SessionProvider, useAuth } from '../src/session';
+
+SplashScreen.preventAutoHideAsync();
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 2 } } });
+
+function Shell() {
+  const { loading } = useAuth();
+  useEffect(() => { if (!loading) SplashScreen.hideAsync(); }, [loading]);
+  if (loading) return null;
+  return (
+    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.cream }, headerShadowVisible: false, headerTitleStyle: { fontFamily: 'Jost_500Medium' }, contentStyle: { backgroundColor: colors.cream } }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="login" options={{ title: 'Sign in', presentation: 'modal' }} />
+      <Stack.Screen name="product/[slug]" options={{ title: '' }} />
+      <Stack.Screen name="collection/[...path]" options={{ title: '' }} />
+      <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
+      <Stack.Screen name="order/[id]" options={{ title: 'Order' }} />
+      <Stack.Screen name="orders" options={{ title: 'My orders' }} />
+      <Stack.Screen name="wishlist" options={{ title: 'Wishlist' }} />
+      <Stack.Screen name="addresses" options={{ title: 'Addresses' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+      <Stack.Screen name="bespoke" options={{ title: 'Bespoke request' }} />
+      <Stack.Screen name="hamper" options={{ title: 'Build a hamper' }} />
+    </Stack>
+  );
+}
+
+export default function Root() {
+  const [loaded] = useFonts({ CormorantGaramond_600SemiBold, Jost_400Regular, Jost_500Medium });
+  if (!loaded) return null;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider><StatusBar style="dark" /><Shell /></SessionProvider>
+    </QueryClientProvider>
+  );
+}

@@ -1,0 +1,19 @@
+appId: shop.thegiftcollective.app
+---
+- tapOn: "Account"
+- tapOn: "Sign in or create account"
+- tapOn:
+    id: "email"
+- inputText: "maestro.test@example.com"
+- tapOn:
+    id: "password"
+- inputText: "Test@12345"
+- hideKeyboard
+- takeScreenshot: 10-login-filled
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    visible: "Sign out"
+    timeout: 20000
+- takeScreenshot: 11-account-signed-in

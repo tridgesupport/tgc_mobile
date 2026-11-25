@@ -1,9 +1,23 @@
 import React from 'react';
 import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuth } from '@tgc/core';
-import { View } from 'react-native';
+import { storeApi, useAuth } from '@tgc/core';
+import { useQuery } from '@tanstack/react-query';
+import { Text, View } from 'react-native';
 import { ReadOnlyBanner, colors } from '@tgc/ui';
+
+function PendingBanner({ vendorId }: { vendorId: string }) {
+  const q = useQuery({ queryKey: ['vendor-gate', vendorId], queryFn: () => storeApi.vendor(vendorId), staleTime: 60000 });
+  const status = (q.data as any)?.status;
+  if (!status || status === 'active') return null;
+  return (
+    <View style={{ backgroundColor: colors.sand, paddingVertical: 6, paddingHorizontal: 12 }}>
+      <Text style={{ fontFamily: 'Jost_500Medium', color: colors.ink, textAlign: 'center' }}>
+        Your account is awaiting approval. You can set up your catalogue meanwhile.
+      </Text>
+    </View>
+  );
+}
 
 const icon = (name: React.ComponentProps<typeof Ionicons>['name']) => ({ color, size }: { color: any; size: number }) =>
   <Ionicons name={name} color={color} size={size} />;
@@ -15,6 +29,7 @@ export default function VendorTabs() {
   return (
     <View style={{ flex: 1 }}>
     <ReadOnlyBanner />
+    {user.vendor_id ? <PendingBanner vendorId={user.vendor_id} /> : null}
     <Tabs screenOptions={{
       tabBarActiveTintColor: colors.ink, tabBarInactiveTintColor: colors.muted,
       tabBarStyle: { backgroundColor: colors.cream, borderTopColor: colors.sand },

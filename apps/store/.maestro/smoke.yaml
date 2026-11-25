@@ -1,0 +1,4 @@
+﻿appId: shop.thegiftcollective.store
+---
+- launchApp
+- takeScreenshot: smoke-launch

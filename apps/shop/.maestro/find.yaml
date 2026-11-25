@@ -1,0 +1,13 @@
+appId: shop.thegiftcollective.app
+---
+- tapOn: "Find"
+- tapOn:
+    id: "find-input"
+- inputText: "gift for my dad who loves coffee"
+- hideKeyboard
+- takeScreenshot: 20-find-input
+- tapOn: "Find gifts"
+- extendedWaitUntil:
+    visible: "Our suggestions"
+    timeout: 40000
+- takeScreenshot: 21-find-results

@@ -1,0 +1,17 @@
+appId: shop.thegiftcollective.app
+---
+- extendedWaitUntil:
+    visible: "Account"
+    timeout: 20000
+- takeScreenshot: 01-home
+- tapOn: "Shop"
+- waitForAnimationToEnd
+- takeScreenshot: 02-shop
+- tapOn:
+    point: "50%,40%"
+- waitForAnimationToEnd
+- takeScreenshot: 03-collection
+- tapOn:
+    point: "25%,40%"
+- waitForAnimationToEnd
+- takeScreenshot: 04-product

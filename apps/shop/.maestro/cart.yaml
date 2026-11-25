@@ -1,0 +1,9 @@
+appId: shop.thegiftcollective.app
+---
+- tapOn: "Home"
+- tapOn: "Flame candle"
+- takeScreenshot: 30-product-priced
+- tapOn: "Add to cart"
+- tapOn: "View cart"
+- waitForAnimationToEnd
+- takeScreenshot: 31-cart

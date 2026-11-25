@@ -1,0 +1,28 @@
+import React from 'react';
+import { FlatList, Pressable, Text, View, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { colors, fonts, Badge, EmptyState, formatINR } from '@tgc/ui';
+import { PAD } from '../src/ui';
+import { useData } from '../src/session';
+
+export default function Orders() {
+  const { orders } = useData();
+  return (
+    <FlatList data={orders} keyExtractor={o => o.id} contentContainerStyle={{ padding: PAD, gap: 12 }}
+      ListEmptyComponent={<EmptyState text="No orders yet." />}
+      renderItem={({ item: o }) => (
+        <Pressable style={s.card} onPress={() => router.push(`/order/${o.id}`)} testID={`order-${o.id}`}>
+          <View style={s.row}><Text style={s.id}>{o.id}</Text><Badge text={o.status} tone={o.status === 'cancelled' ? 'danger' : o.status === 'delivered' ? 'ok' : 'neutral'} /></View>
+          <Text style={s.m}>{new Date(o.createdAt).toLocaleDateString()} · {o.lines.reduce((n, l) => n + l.qty, 0)} {o.lines.reduce((n, l) => n + l.qty, 0) === 1 ? 'item' : 'items'}</Text>
+          <Text style={s.total}>{formatINR(o.total)}</Text>
+        </Pressable>
+      )} />
+  );
+}
+const s = StyleSheet.create({
+  card: { padding: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4, gap: 4 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  id: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink },
+  m: { fontFamily: fonts.sans, color: colors.muted, fontSize: 13 },
+  total: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
+});
