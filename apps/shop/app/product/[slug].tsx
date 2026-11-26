@@ -84,7 +84,7 @@ export default function ProductScreen() {
           <Button title={inCart >= MAX_QTY ? `Max ${MAX_QTY} in cart` : inCart ? `Add another (${inCart} in cart)` : 'Add to cart'}
             disabled={inCart >= MAX_QTY} onPress={() => cart.add(card, 1, { variant: vLabel, variantId, price: price ?? undefined })} />
         ) : unavailable ? <Button title="Sold out" kind="ghost" disabled onPress={() => {}} />
-          : <Button title="Enquire with the maker" kind="ghost" onPress={() => router.push({ pathname: '/bespoke', params: { product: p.name } })} />}
+          : <Button title="Enquire with the maker" kind="ghost" onPress={() => router.push({ pathname: '/bespoke/new', params: { product: p.name } })} />}
         {inCart ? <Button title="View cart" kind="ghost" onPress={() => router.push('/(tabs)/cart')} style={{ marginTop: 8 }} /> : null}
       </View>
     </View>

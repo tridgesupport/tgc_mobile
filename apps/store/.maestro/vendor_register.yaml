@@ -1,0 +1,26 @@
+# Creates the E2E vendor account on the register screen. Needs -e E2E_EMAIL / E2E_PASSWORD.
+# Tap the title after each field to close the keyboard: it moves the layout, and hideKeyboard can press Back.
+appId: host.exp.exponent
+---
+- tapOn: "New vendor.*"
+- tapOn:
+    below: "Email"
+    index: 0
+- eraseText: 80
+- inputText: ${E2E_EMAIL}
+- tapOn: "Create your account"
+- tapOn:
+    below: "Password"
+    index: 0
+- inputText: ${E2E_PASSWORD}
+- tapOn: "Create your account"
+- tapOn:
+    below: "Confirm password"
+    index: 0
+- inputText: ${E2E_PASSWORD}
+- tapOn: "Create your account"
+- tapOn:
+    text: "Create account"
+- extendedWaitUntil:
+    visible: "Step 1 of 5|.*registration.*"
+    timeout: 60000

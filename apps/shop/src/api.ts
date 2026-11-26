@@ -15,12 +15,14 @@ export async function setToken(t: string | null) {
 export class ApiError extends Error { constructor(message: string, public status: number) { super(message); } }
 
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  // A form sets its own Content-Type (with the boundary).
+  const form = init.body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(BASE + path, {
       method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      headers: { ...(form ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: init.body === undefined ? undefined : form ? (init.body as FormData) : JSON.stringify(init.body),
     });
   } catch { throw new ApiError("Can't reach the server. Check your connection.", 0); }
   const data = await res.json().catch(() => null);
@@ -104,6 +106,35 @@ export const hamperApi = {
   start: (body: { request: string; budget: number | null; productIds: string[] }) => api<{ batchId: string | null; ids: string[]; message: string }>('/api/hampers/ai', { body }),
   list: () => api<{ hampers: HamperSummary[] }>('/api/m/hampers').then(r => r.hampers),
   get: (id: string) => api<{ hamper: HamperDetail }>(`/api/m/hampers/${encodeURIComponent(id)}`).then(r => r.hamper),
+};
+
+// Bespoke requests and the chat with makers: the same ones the website shows. Signed in, live only.
+export type BespokeRequest = {
+  id: string; title: string; brief: string; occasion: string | null; budgetMin: number | null; budgetMax: number | null;
+  neededBy: string | null; status: 'open' | 'in_chat' | 'ordered' | 'closed' | 'cancelled' | 'expired'; statusLabel: string; canClose: boolean; createdAt: string;
+};
+export type BespokeMaker = { recipientId: string; name: string; unread: number };
+export type BespokeDraft = { title: string; brief: string; occasion: string; budgetMin: string; budgetMax: string; neededBy: string };
+export type BespokeMessage = {
+  id: string; sender: 'customer' | 'maker'; kind: string; body: string; createdAt: string;
+  attachments: { url: string; name: string; type: 'image' | 'pdf' }[] | null;
+  product?: { id: string; title: string; price: number | null; image: string | null } | null;
+};
+const bespokePath = (id: string) => `/api/m/bespoke/${encodeURIComponent(id)}`;
+const messagesPath = (id: string) => `/api/bespoke/${encodeURIComponent(id)}/messages`;
+export const bespokeApi = {
+  list: () => api<{ requests: BespokeRequest[] }>('/api/m/bespoke').then(r => r.requests),
+  create: (draft: BespokeDraft) => api<{ id: string }>('/api/m/bespoke', { body: draft }),
+  get: (id: string) => api<{ request: BespokeRequest; makers: BespokeMaker[] }>(bespokePath(id)),
+  cancel: (id: string) => api<{ ok: true }>(bespokePath(id), { body: { action: 'cancel' } }),
+  messages: (id: string, recipient: string) =>
+    api<{ messages: BespokeMessage[]; open: boolean }>(`${messagesPath(id)}?recipient=${encodeURIComponent(recipient)}`),
+  send: (id: string, recipient: string, text: string) => {
+    const form = new FormData();
+    form.append('recipient', recipient);
+    form.append('body', text);
+    return api<{ ok: true }>(messagesPath(id), { body: form });
+  },
 };
 
 export const catalogue: typeof liveCatalogue = LIVE ? liveCatalogue : (mock.catalogue as unknown as typeof liveCatalogue);

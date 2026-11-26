@@ -3,7 +3,8 @@ appId: host.exp.exponent
 - tapOn: "Home"
 - tapOn: "Flame candle"
 - takeScreenshot: 30-product-priced
-- tapOn: "Add to cart"
+# the button reads "Add another" when the item is already in the cart
+- tapOn: "Add (to cart|another.*)"
 - tapOn: "View cart"
 - waitForAnimationToEnd
 - takeScreenshot: 31-cart

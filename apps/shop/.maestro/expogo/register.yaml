@@ -1,0 +1,47 @@
+# Needs -e E2E_EMAIL=... -e E2E_PASSWORD=...
+appId: host.exp.exponent
+---
+- tapOn: "Account"
+- tapOn: "Sign in or create account"
+- tapOn:
+    id: "toggle-mode"
+- tapOn:
+    id: "name"
+- inputText: "E2E Customer"
+- tapOn:
+    id: "email"
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: "password"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn: "Create account"
+- extendedWaitUntil:
+    visible: "Sign out"
+    timeout: 40000
+- takeScreenshot: 11-account-registered
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Sign in or create account"
+    timeout: 20000
+- tapOn: "Sign in or create account"
+- tapOn:
+    id: "email"
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: "forgot"
+- extendedWaitUntil:
+    # second message is expected when the backend has no email key
+    visible: ".*(reset link is on its way|send the reset email).*"
+    timeout: 30000
+- tapOn:
+    id: "password"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    visible: "Sign out"
+    timeout: 40000
+- takeScreenshot: 12-signed-in-again

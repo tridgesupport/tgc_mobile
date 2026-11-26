@@ -24,7 +24,7 @@ type Wish = { slugs: string[]; items?: Card[]; loading: boolean; error: Error | 
 const WishC = createContext<Wish>(null!);
 export const useWishlist = () => useContext(WishC);
 
-// ---- orders, addresses, notifications, bespoke (device-local in demo mode) ----
+// ---- orders, addresses, notifications (device-local in demo mode) ----
 export type Address = { id: string; name: string; phone: string; line1: string; city: string; state: string; pin: string };
 export type OrderStatus = 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
 export type Order = {
@@ -32,17 +32,16 @@ export type Order = {
   address: Address; giftMessage?: string; payment: string; paymentId: string; tracking?: string;
 };
 export type Notice = { id: string; at: number; title: string; body: string; read: boolean; href?: string };
-export type Bespoke = { id: string; at: number; product?: string; brief: string; budget: string; status: 'sent' | 'quoted'; reply?: string };
-type Data = { orders: Order[]; addresses: Address[]; notices: Notice[]; bespoke: Bespoke[] };
+type Data = { orders: Order[]; addresses: Address[]; notices: Notice[] };
 type DataCtx = Data & {
   addAddress: (a: Omit<Address, 'id'>) => Address; removeAddress: (id: string) => void;
   placeOrder: (o: Omit<Order, 'id' | 'createdAt' | 'status'>) => Order; cancelOrder: (id: string) => void;
-  markRead: (id?: string) => void; unread: number; addBespoke: (b: Omit<Bespoke, 'id' | 'at' | 'status'>) => void;
+  markRead: (id?: string) => void; unread: number;
   deleteAccount: () => Promise<void>;
 };
 const DataC = createContext<DataCtx>(null!);
 export const useData = () => useContext(DataC);
-const EMPTY: Data = { orders: [], addresses: [], notices: [], bespoke: [] };
+const EMPTY: Data = { orders: [], addresses: [], notices: [] };
 
 const CART_KEY = 'tgc_shop_cart', WISH_KEY = 'tgc_shop_wish', DATA_KEY = 'tgc_shop_data', USER_KEY = 'tgc_shop_user';
 const uid = () => Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -177,7 +176,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     },
     cancelOrder: id => setData(d => ({ ...d, orders: d.orders.map(o => o.id === id && o.status === 'confirmed' ? { ...o, status: 'cancelled' } : o) })),
     markRead: id => setData(d => ({ ...d, notices: d.notices.map(n => !id || n.id === id ? { ...n, read: true } : n) })),
-    addBespoke: b => setData(d => ({ ...d, bespoke: [{ ...b, id: uid(), at: Date.now(), status: 'sent' }, ...d.bespoke], notices: [{ id: uid(), at: Date.now(), title: 'Bespoke request sent', body: 'A maker will reply within two working days.', read: false }, ...d.notices] })),
     deleteAccount: async () => { setData(EMPTY); setLines([]); setSlugs([]); await signOut(); await AsyncStorage.multiRemove([CART_KEY, WISH_KEY, DATA_KEY, USER_KEY]); },
   }), [data, signOut]);
 

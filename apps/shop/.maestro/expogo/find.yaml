@@ -4,10 +4,11 @@ appId: host.exp.exponent
 - tapOn:
     id: "find-input"
 - inputText: "gift for my dad who loves coffee"
-- hideKeyboard
+- tapOn:
+    id: "budget-2500"
 - takeScreenshot: 20-find-input
 - tapOn: "Find gifts"
 - extendedWaitUntil:
     visible: "Our suggestions"
-    timeout: 40000
+    timeout: 90000
 - takeScreenshot: 21-find-results

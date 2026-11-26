@@ -28,7 +28,10 @@ function Shell() {
       <Stack.Screen name="wishlist" options={{ title: 'Wishlist' }} />
       <Stack.Screen name="addresses" options={{ title: 'Addresses' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-      <Stack.Screen name="bespoke" options={{ title: 'Bespoke request' }} />
+      <Stack.Screen name="bespoke/index" options={{ title: 'Bespoke' }} />
+      <Stack.Screen name="bespoke/new" options={{ title: 'New request' }} />
+      <Stack.Screen name="bespoke/[id]" options={{ title: 'Your request' }} />
+      <Stack.Screen name="bespoke/chat" options={{ title: 'Chat' }} />
       <Stack.Screen name="hamper" options={{ title: 'Build a hamper' }} />
       <Stack.Screen name="ai-hampers" options={{ title: 'Your hampers' }} />
       <Stack.Screen name="ai-hamper/[id]" options={{ title: 'Your hamper' }} />

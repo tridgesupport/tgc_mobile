@@ -1,0 +1,137 @@
+# Fills vendor onboarding for the E2E vendor (run on step 1, after vendor_register.yaml).
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      below: "Contact name.*"
+      index: 0
+- tapOn:
+    below: "Contact name.*"
+    index: 0
+- inputText: "E2E Contact"
+- tapOn: "Contact name.*"
+- scrollUntilVisible:
+    element:
+      below: "Contact phone.*"
+      index: 0
+- tapOn:
+    below: "Contact phone.*"
+    index: 0
+- inputText: "9000000001"
+- tapOn: "Contact phone.*"
+- scrollUntilVisible:
+    element: "I am ready to take custom orders.*"
+- tapOn:
+    rightOf: "I am ready to take custom orders.*"
+- scrollUntilVisible:
+    element:
+      below: "Brand name.*"
+      index: 0
+- tapOn:
+    below: "Brand name.*"
+    index: 0
+- inputText: "TGC-E2E"
+- tapOn: "Brand name.*"
+- scrollUntilVisible:
+    element:
+      below: "Full legal business name.*"
+      index: 0
+- tapOn:
+    below: "Full legal business name.*"
+    index: 0
+- inputText: "TGC E2E Test Vendor"
+- tapOn: "Full legal business name.*"
+- scrollUntilVisible:
+    element: "Upload a CSV"
+- tapOn: "Upload a CSV"
+- scrollUntilVisible:
+    element: "Next"
+- tapOn: "Next"
+- assertVisible: "Step 2 of 5"
+- scrollUntilVisible:
+    element: "Mumbai"
+- tapOn: "Mumbai"
+- scrollUntilVisible:
+    element: "Next"
+- tapOn: "Next"
+- assertVisible: "Step 3 of 5"
+- scrollUntilVisible:
+    element:
+      below: "Street / building.*"
+      index: 0
+- tapOn:
+    below: "Street / building.*"
+    index: 0
+- inputText: "E2E Street 1"
+- tapOn: "Street / building.*"
+- scrollUntilVisible:
+    element:
+      below: "City.*"
+      index: 0
+- tapOn:
+    below: "City.*"
+    index: 0
+- inputText: "Mumbai"
+- tapOn: "City.*"
+- scrollUntilVisible:
+    element:
+      below: "State.*"
+      index: 0
+- tapOn:
+    below: "State.*"
+    index: 0
+- inputText: "Maharashtra"
+- tapOn: "State.*"
+- scrollUntilVisible:
+    element:
+      below: "PIN code.*"
+      index: 0
+- tapOn:
+    below: "PIN code.*"
+    index: 0
+- inputText: "400001"
+- tapOn: "PIN code.*"
+- scrollUntilVisible:
+    element:
+      below: 'PAN \*'
+      index: 0
+- tapOn:
+    below: 'PAN \*'
+    index: 0
+- inputText: "ABCDE1234F"
+- tapOn: 'PAN \*'
+- scrollUntilVisible:
+    element: "Next"
+- tapOn: "Next"
+- assertVisible: "Step 4 of 5"
+- scrollUntilVisible:
+    element:
+      below: "Account holder name.*"
+      index: 0
+- tapOn:
+    below: "Account holder name.*"
+    index: 0
+- inputText: "TGC E2E"
+- tapOn: "Account holder name.*"
+- scrollUntilVisible:
+    element:
+      below: "Account number.*"
+      index: 0
+- tapOn:
+    below: "Account number.*"
+    index: 0
+- inputText: "123456789012"
+- tapOn: "Account number.*"
+- scrollUntilVisible:
+    element:
+      below: "IFSC.*"
+      index: 0
+- tapOn:
+    below: "IFSC.*"
+    index: 0
+- inputText: "HDFC0001234"
+- tapOn: "IFSC.*"
+- scrollUntilVisible:
+    element: "Next"
+- tapOn: "Next"
+- assertVisible: "Step 5 of 5"
