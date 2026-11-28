@@ -9,12 +9,13 @@ const Auth = createContext<AuthCtx>(null!);
 export const useAuth = () => useContext(Auth);
 
 /** `custom` lists what is inside a hamper. A device-only hamper has a `custom-` key; a saved one comes from the account. */
-export type CartLine = { key: string; slug: string; variantId?: string; name: string; brand: string; price: number | null; image: string | null; qty: number; variant?: string; custom?: string[]; soldOut?: boolean };
+export type CartLine = { key: string; slug: string; variantId?: string; name: string; brand: string; price: number | null; image: string | null; qty: number; minOrderQty?: number; variant?: string; custom?: string[]; soldOut?: boolean };
 export const lineKey = (slug: string, variantId = '') => `${slug}|${variantId}`;
 export const MAX_QTY = 5;
+export const maxQtyFor = (moq = 1) => (moq > 1 ? Math.min(500, Math.max(MAX_QTY, moq * 10)) : MAX_QTY);
 type CartCtx = {
   lines: CartLine[]; count: number; total: number; loading: boolean; error: Error | null; retry: () => void;
-  add: (c: Card, qty?: number, opts?: { variant?: string; variantId?: string; price?: number; custom?: string[] }) => void;
+  add: (c: Card, qty?: number, opts?: { variant?: string; variantId?: string; price?: number; minOrderQty?: number; custom?: string[] }) => void;
   setQty: (key: string, qty: number) => void; remove: (key: string) => void; clear: () => void;
 };
 const Cart = createContext<CartCtx>(null!);
@@ -45,11 +46,11 @@ const EMPTY: Data = { orders: [], addresses: [], notices: [] };
 
 const CART_KEY = 'tgc_shop_cart', WISH_KEY = 'tgc_shop_wish', DATA_KEY = 'tgc_shop_data', USER_KEY = 'tgc_shop_user';
 const uid = () => Math.random().toString(36).slice(2, 8).toUpperCase();
-const clamp = (n: number) => Math.max(1, Math.min(MAX_QTY, n));
+const clamp = (n: number, moq = 1) => Math.max(Math.max(1, moq), Math.min(maxQtyFor(moq), n));
 
 const fromServer = (l: ServerLine): CartLine => ({
   key: lineKey(l.slug, l.variantId), slug: l.slug, variantId: l.variantId, name: l.name, brand: l.brand, price: l.price, image: l.image, qty: l.qty,
-  variant: l.variant ?? undefined, custom: l.hamper ? l.parts : undefined, soldOut: l.soldOut,
+  minOrderQty: l.minOrderQty ?? 1, variant: l.variant ?? undefined, custom: l.hamper ? l.parts : undefined, soldOut: l.soldOut,
 });
 const sameLine = (a: ServerLine, b: { slug: string; variantId: string }) => a.slug === b.slug && a.variantId === b.variantId;
 
@@ -120,24 +121,34 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       loading: remoteCart.loading, error: remoteCart.error, retry: remoteCart.refresh,
       add: (c, qty = 1, o) => {
         const variantId = o?.variantId ?? '';
+        const moq = Math.max(1, o?.minOrderQty ?? c.minOrderQty ?? 1);
         if (synced && !o?.custom) {
-          const line: ServerLine = { slug: c.slug, variantId, name: c.name, brand: c.brand, image: c.image?.url ?? null, qty: 1, path: c.path, hamper: false, variant: o?.variant ?? null, parts: [], price: o?.price ?? c.price, soldOut: false };
-          // The server adds one at a time.
-          for (let i = 0; i < qty; i++) change({ op: 'add', slug: c.slug, variantId }, ls => ls.some(l => sameLine(l, line))
-            ? ls.map(l => sameLine(l, line) ? { ...l, qty: clamp(l.qty + 1) } : l) : [...ls, line]);
+          const existing = server.find(l => l.slug === c.slug && l.variantId === variantId);
+          const nextQty = existing ? clamp(existing.qty + 1, moq) : moq;
+          const line: ServerLine = { slug: c.slug, variantId, name: c.name, brand: c.brand, image: c.image?.url ?? null, qty: moq, minOrderQty: moq, path: c.path, hamper: false, variant: o?.variant ?? null, parts: [], price: o?.price ?? c.price, soldOut: false };
+          change({ op: 'add', slug: c.slug, variantId }, ls => ls.some(l => sameLine(l, line))
+            ? ls.map(l => sameLine(l, line) ? { ...l, qty: nextQty } : l) : [...ls, line]);
           return;
         }
         setLines(ls => {
           const key = o?.custom ? `custom-${uid()}` : lineKey(c.slug, variantId);
           const hit = ls.find(l => l.key === key);
-          if (hit) return ls.map(l => l.key === key ? { ...l, qty: clamp(l.qty + qty) } : l);
-          return [...ls, { key, slug: c.slug, variantId, name: c.name, brand: c.brand, price: o?.price ?? c.price, image: c.image?.url ?? null, qty, variant: o?.variant, custom: o?.custom }];
+          if (hit) return ls.map(l => l.key === key ? { ...l, qty: clamp(l.qty + qty, l.minOrderQty ?? moq) } : l);
+          return [...ls, { key, slug: c.slug, variantId, name: c.name, brand: c.brand, price: o?.price ?? c.price, image: c.image?.url ?? null, qty: clamp(qty, moq), minOrderQty: moq, variant: o?.variant, custom: o?.custom }];
         });
       },
       setQty: (key, qty) => {
         const l = savedLine(key);
-        if (l) change({ op: 'qty', slug: l.slug, variantId: l.variantId, qty: clamp(qty) }, ls => ls.map(x => sameLine(x, l) ? { ...x, qty: clamp(qty) } : x));
-        else setLines(ls => ls.map(x => x.key === key ? { ...x, qty: clamp(qty) } : x));
+        const local = lines.find(x => x.key === key);
+        const moq = l?.minOrderQty ?? local?.minOrderQty ?? 1;
+        if (qty < moq) {
+          if (l) change({ op: 'remove', slug: l.slug, variantId: l.variantId }, ls => ls.filter(x => !sameLine(x, l)));
+          else setLines(ls => ls.filter(x => x.key !== key));
+          return;
+        }
+        const next = clamp(qty, moq);
+        if (l) change({ op: 'qty', slug: l.slug, variantId: l.variantId, qty: next }, ls => ls.map(x => sameLine(x, l) ? { ...x, qty: next } : x));
+        else setLines(ls => ls.map(x => x.key === key ? { ...x, qty: next } : x));
       },
       remove: key => {
         const l = savedLine(key);

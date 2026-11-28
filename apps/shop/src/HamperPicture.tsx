@@ -3,14 +3,14 @@ import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-nati
 import { Image } from 'expo-image';
 import { useMutation } from '@tanstack/react-query';
 import { colors, fonts, Button, formatINR } from '@tgc/ui';
-import { api, BASE } from './api';
+import { api, imgSource } from './api';
 
 type Item = { id: string; title: string; brand: string; price: number | null; image: string };
 type Ideas = { chosen: Item; ideas: Item[] };
 type Baskets = { baskets: { id: string; label: string; sizes: { label: string; price: number }[] }[] };
 type Job = { status: string; url?: string; caption?: string; problem?: string };
 
-const photo = (p: string) => (p.startsWith('http') ? p : `${BASE}/api/find/${p}`);
+const photo = (p: string) => (p.startsWith('http') ? p : `/api/find/${p}`);
 
 // "Build a hamper around it": ideas to tick -> a basket -> the AI (Muse) picture, polled until ready.
 export function HamperPicture({ query, productId }: { query: string; productId: string }) {
@@ -64,7 +64,7 @@ export function HamperPicture({ query, productId }: { query: string; productId: 
       <Text style={s.muted}>Pick 1 or 2 pieces to go with it.</Text>
       {ideas.data!.ideas.map(i => (
         <Pressable key={i.id} onPress={() => toggle(i.id)} style={[s.row, picked.includes(i.id) && s.rowOn]} testID={`idea-${i.id}`}>
-          <Image source={{ uri: photo(i.image) }} style={s.thumb} contentFit="cover" />
+          <Image source={imgSource(photo(i.image))} style={s.thumb} contentFit="cover" />
           <View style={{ flex: 1 }}>
             <Text style={s.name} numberOfLines={2}>{i.title}</Text>
             <Text style={s.muted}>{i.brand} · {i.price ? formatINR(i.price) : 'Price on request'}</Text>
@@ -77,7 +77,7 @@ export function HamperPicture({ query, productId }: { query: string; productId: 
       {problem || job?.problem ? <Text style={s.err}>{problem || job?.problem}</Text> : null}
       {job?.status === 'done' && job.url ? (
         <View style={{ marginTop: 12 }}>
-          <Image source={{ uri: `${BASE}/api/find/${job.url}` }} style={s.pic} contentFit="cover" testID="hamper-image" />
+          <Image source={imgSource(`/api/find/${job.url}`)} style={s.pic} contentFit="cover" testID="hamper-image" />
           {job.caption ? <Text style={s.muted}>{job.caption}</Text> : null}
         </View>
       ) : null}

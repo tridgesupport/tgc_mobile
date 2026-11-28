@@ -35,6 +35,17 @@
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a8cc1fe9-7f49-4393-8861-e4995a4ec861"
+      }
+    },
+    "owner": "viraj28"
   }
 }

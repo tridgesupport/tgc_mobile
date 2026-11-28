@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { colors, fonts, Button, Segmented, formatINR } from '@tgc/ui';
 import { PAD } from '../src/ui';
+import { imgSource } from '../src/api';
 import { useCart } from '../src/session';
 import { PRODUCTS, toCard } from '../src/mock/catalogue';
 
@@ -33,7 +34,7 @@ export default function Hamper() {
             const on = sel.includes(p.id);
             return (
               <Pressable key={p.id} style={[s.item, on && { borderColor: colors.gold, borderWidth: 2 }]} onPress={() => toggle(p.id)} testID={`pick-${p.slug}`}>
-                <Image source={{ uri: p.assets[0].url }} style={s.img} contentFit="cover" />
+                <Image source={imgSource(p.assets[0].url)} style={s.img} contentFit="cover" />
                 <Text style={s.n} numberOfLines={2}>{p.name}</Text>
                 <Text style={s.p}>{formatINR(p.price)}</Text>
               </Pressable>

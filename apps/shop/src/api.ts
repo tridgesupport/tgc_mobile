@@ -2,6 +2,10 @@ import * as SecureStore from 'expo-secure-store';
 import * as mock from './mock/api';
 
 export const BASE = (process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3100').replace(/\/$/, '');
+// The dev deployment sits behind Vercel Deployment Protection. Its "Protection Bypass
+// for Automation" secret is sent as a header on every request (API and pictures).
+const BYPASS = process.env.EXPO_PUBLIC_VERCEL_BYPASS || '';
+export const bypassHeaders: Record<string, string> = BYPASS ? { 'x-vercel-protection-bypass': BYPASS } : {};
 const TOKEN_KEY = 'tgc_shop_token';
 
 let token: string | null = null;
@@ -21,7 +25,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   try {
     res = await fetch(BASE + path, {
       method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-      headers: { ...(form ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { ...bypassHeaders, ...(form ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: init.body === undefined ? undefined : form ? (init.body as FormData) : JSON.stringify(init.body),
     });
   } catch { throw new ApiError("Can't reach the server. Check your connection.", 0); }
@@ -33,18 +37,28 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 /** Web image URLs are relative (/api/image?url=...): point them at the site. */
 export const img = (u?: string | null) => (!u ? null : u.startsWith('/') ? BASE + u : u);
 
-/** Like `img`, plus the token for the customer's own hamper pictures. */
+/** Like `img`, plus the bypass header (and the token for the customer's own hamper pictures). */
 export const imgSource = (u?: string | null) => {
   const uri = img(u) ?? undefined;
-  return token && u?.startsWith('/api/hampers/') ? { uri, headers: { Authorization: `Bearer ${token}` } } : { uri };
+  // Only our own host gets the bypass secret; external pictures must never see it.
+  const ours = !!uri && uri.startsWith(BASE);
+  const headers: Record<string, string> = ours ? { ...bypassHeaders } : {};
+  if (ours && token && u?.startsWith('/api/hampers/')) headers.Authorization = `Bearer ${token}`;
+  return { uri, headers };
 };
 
 export const LIVE = process.env.EXPO_PUBLIC_SHOP_API === 'live';
 
 export type Asset = { url: string; type: 'image' | 'video' };
-export type Card = { id?: string; slug: string; name: string; brand: string; price: number | null; priceVisible: boolean; soldOut: boolean; image: Asset | null; path: string; isHamper: boolean };
+export type Card = { id?: string; slug: string; name: string; brand: string; price: number | null; priceVisible: boolean; soldOut: boolean; minOrderQty?: number; image: Asset | null; path: string; isHamper: boolean };
 export type Variant = { id: string; shopifyVariantId: string; title?: string; price?: number; availableForSale: boolean; quantityAvailable: number };
-export type Product = { id?: string; enquireOnly?: boolean; name: string; slug: string; brand: string; description: string; price?: number; priceVisible: boolean; soldOut: boolean; minOrderQty: number; assets: Asset[]; variants: Variant[]; hamperItems?: { title: string; price: number }[]; related?: Card[] };
+export type Product = {
+  id?: string; enquireOnly?: boolean; name: string; slug: string; brand: string; description: string;
+  price?: number; priceVisible: boolean; soldOut: boolean; minOrderQty: number;
+  deliveryDays?: number; returnable?: boolean; returnDays?: number;
+  acceptsCustomerQueries?: boolean; acceptsCustomOrders?: boolean;
+  assets: Asset[]; variants: Variant[]; hamperItems?: { title: string; price: number }[]; related?: Card[];
+};
 export type TreeNode = { id: string; name: string; slug: string; path: string; kind: string; productCount: number; children: TreeNode[] };
 export type User = { id: string; email: string | null; name: string | null; phone: string | null };
 
@@ -75,7 +89,7 @@ const liveAuth = {
   forgot: (email: string) => api<{ ok: true }>('/api/m/auth/forgot', { body: { email } }),
 };
 
-export type ServerLine = { slug: string; variantId: string; name: string; brand: string; image: string | null; qty: number; path: string; hamper: boolean; variant: string | null; parts: string[]; price: number | null; soldOut: boolean };
+export type ServerLine = { slug: string; variantId: string; name: string; brand: string; image: string | null; qty: number; minOrderQty?: number; path: string; hamper: boolean; variant: string | null; parts: string[]; price: number | null; soldOut: boolean };
 export type LineRef = { slug: string; variantId: string };
 export type CartOp =
   | ({ op: 'add' | 'remove' } & LineRef)
@@ -137,5 +151,12 @@ export const bespokeApi = {
   },
 };
 
-export const catalogue: typeof liveCatalogue = LIVE ? liveCatalogue : (mock.catalogue as unknown as typeof liveCatalogue);
+// A question about one product: the server picks the opted-in maker or TGC Concierge.
+export type InquiryDraft = { slug: string; quantity: number; note: string; desiredDelivery: string };
+const liveInquiry = {
+  send: (draft: InquiryDraft) => api<{ ok: true; routedToMaker: boolean }>('/api/m/inquiry', { body: draft }),
+};
+
+export const inquiryApi: typeof liveInquiry = LIVE ? liveInquiry : mock.inquiryApi;
+export const catalogue: typeof liveCatalogue =LIVE ? liveCatalogue : (mock.catalogue as unknown as typeof liveCatalogue);
 export const authApi: typeof liveAuth = LIVE ? liveAuth : (mock.authApi as unknown as typeof liveAuth);

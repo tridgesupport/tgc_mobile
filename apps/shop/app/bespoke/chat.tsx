@@ -5,7 +5,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, Button, EmptyState, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
-import { BespokeMessage, bespokeApi, img } from '../../src/api';
+import { BespokeMessage, bespokeApi, imgSource } from '../../src/api';
 import { BespokeGate, useFocused } from '../../src/Bespoke';
 import { PAD } from '../../src/ui';
 
@@ -66,7 +66,7 @@ function Bubble({ m }: { m: BespokeMessage }) {
     <View style={[s.bubble, mine ? s.mine : s.theirs]}>
       {p ? (
         <Pressable style={s.product} onPress={() => router.push(`/product/id:${p.id}`)} testID={`chat-product-${p.id}`}>
-          {p.image ? <Image source={{ uri: img('/api/image?url=' + encodeURIComponent(p.image))! }} style={s.thumb} contentFit="cover" /> : null}
+          {p.image ? <Image source={imgSource('/api/image?url=' + encodeURIComponent(p.image))} style={s.thumb} contentFit="cover" /> : null}
           <View style={{ flex: 1 }}>
             <Text style={s.productName}>{p.title}</Text>
             {p.price != null ? <Text style={s.time}>{formatINR(p.price)}</Text> : null}

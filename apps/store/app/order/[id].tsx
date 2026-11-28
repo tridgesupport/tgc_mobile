@@ -41,8 +41,8 @@ export default function OrderDetail() {
         <Body muted>{formatINR(o.total_price)} · {o.paid_status} · {o.fulfillment_status}</Body>
       </Card>
       <Card>
-        <Body style={{ fontWeight: '600' }}>{o.customer_name}</Body>
-        <Body muted>{o.customer_phone}</Body>
+        <Body style={{ fontWeight: '600' }}>{o.customer_name || 'TGC Client'}</Body>
+        <Body muted style={{ fontSize: 12 }}>Customer phone &amp; email protected by TGC</Body>
         <Body>{addr}</Body>
       </Card>
       <Input label="Tracking number" value={tracking} onChangeText={setTracking} autoCapitalize="characters" />

@@ -20,8 +20,14 @@ export const storeApi = {
 
   // vendor
   vendorSummary: (v: string) => request<VendorSummary>(`/api/vendors/${v}/summary`),
+  vendorCompleteness: (v: string) =>
+    request<{ complete: boolean; percent: number; next_step: number; missing: string[] }>(`/api/vendors/${v}/completeness`),
+  registerPushToken: (v: string, token: string, platform = '', app_version = '') =>
+    request(`/api/vendors/${v}/push-tokens`, { method: 'POST', body: { token, platform, app_version } }),
+  deletePushToken: (v: string, token: string) =>
+    request(`/api/vendors/${v}/push-tokens`, { method: 'DELETE', body: { token } }),
   vendor: (v: string) => request<Vendor>(`/api/vendors/${v}`),
-  patchVendor: (v: string, body: Partial<Vendor>) => request(`/api/vendors/${v}`, { method: 'PATCH', body }),
+  patchVendor: (v: string, body: Record<string, unknown>) => request(`/api/vendors/${v}`, { method: 'PATCH', body }),
   orders: (v: string, offset = 0) =>
     request<{ items: VendorOrder[] }>(`/api/vendors/${v}/orders?${qs({ limit: PAGE, offset })}`),
   patchOrder: (v: string, oid: string, body: { tracking_number?: string; tracking_url?: string; shipping_order_id?: string }) =>

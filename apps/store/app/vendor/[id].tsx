@@ -75,14 +75,14 @@ export default function VendorDetail() {
       </Section>
       <Section title="Business">
         <Field label="Legal name" value={v.full_legal_name} /><Field label="PAN" value={v.pan} /><Field label="GST" value={v.gst} />
-        <Field label="Billing address" value={addr(v.billing_address) || [v.billing_street, v.billing_city, v.billing_state, v.billing_pincode].filter(Boolean).join(', ')} />
+        <Field label="Billing address" value={addr(v.billing_address) || [v.billing_street, v.billing_city, v.billing_state, v.billing_pin || v.billing_pincode].filter(Boolean).join(', ')} />
       </Section>
-      <Section title="Bank">
+      <Section title="Bank (AES / Fernet Encrypted at Rest)">
         <Field label="Bank" value={v.bank_name} />
-        <Field label="Account holder" value={v.bank_account_name || v.account_holder} />
-        <Field label="Account number" value={reveal ? v.bank_account_number : mask(v.bank_account_number)} />
+        <Field label="Account holder" value={v.account_name || v.bank_account_name || v.account_holder} />
+        <Field label="Account number" value={reveal ? (v.account_number || v.bank_account_number) : mask(v.account_number || v.bank_account_number)} />
         <Field label="IFSC" value={v.bank_ifsc || v.ifsc} />
-        {v.bank_account_number ? <Pressable onPress={() => setReveal(!reveal)}><Body style={{ textDecorationLine: 'underline' }}>{reveal ? 'Hide' : 'Tap to reveal'}</Body></Pressable> : null}
+        {(v.account_number || v.bank_account_number) ? <Pressable onPress={() => setReveal(!reveal)}><Body style={{ textDecorationLine: 'underline' }}>{reveal ? 'Hide' : 'Tap to reveal'}</Body></Pressable> : null}
       </Section>
       <Section title="Pull products">
         <ActionButton title="Pull products from store" loading={pull.isPending || job.running} onPress={() => pull.mutate()} />

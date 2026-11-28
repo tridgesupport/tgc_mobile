@@ -105,8 +105,8 @@ export const collectionName = (path: string) => {
 };
 
 export const toCard = (p: MockProduct, path?: string): Card => ({
-  slug: p.slug, name: p.name, brand: p.brand, price: p.price ?? null, priceVisible: p.priceVisible, soldOut: p.soldOut,
-  image: p.assets[0] ?? null, path: path ?? p.paths[0] ?? '', isHamper: !!p.hamperItems?.length,
+  id: p.id, slug: p.slug, name: p.name, brand: p.brand, price: p.price ?? null, priceVisible: p.priceVisible, soldOut: p.soldOut,
+  minOrderQty: p.minOrderQty, image: p.assets[0] ?? null, path: path ?? p.paths[0] ?? '', isHamper: !!p.hamperItems?.length,
 });
 
 const inRange = (price: number, r: PriceRange) => {

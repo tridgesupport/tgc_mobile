@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useMutation } from '@tanstack/react-query';
 import { colors, fonts, Button, ErrorRetry, formatINR } from '@tgc/ui';
-import { api, BASE, LIVE } from '../../src/api';
+import { api, imgSource, LIVE } from '../../src/api';
 import { findApi } from '../../src/mock/api';
 import { PAD } from '../../src/ui';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -74,7 +74,7 @@ export default function Find() {
             {(res.results ?? []).map((r, i) => (
               <View key={r.id}>
               <Pressable style={s.card} onPress={() => router.push(r.slug ? `/product/${r.slug}` : `/product/id:${r.id}`)} testID={`result-${r.id}`}>
-                <Image source={{ uri: r.image.startsWith('http') ? r.image : `${BASE}/api/find/${r.image}` }} style={s.thumb} contentFit="cover" />
+                <Image source={imgSource(r.image.startsWith('http') ? r.image : `/api/find/${r.image}`)} style={s.thumb} contentFit="cover" />
                 <View style={{ flex: 1 }}>
                   <Text style={s.brand}>{r.brand}</Text>
                   <Text style={s.name} numberOfLines={2}>{r.title}</Text>

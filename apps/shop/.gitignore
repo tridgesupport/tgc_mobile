@@ -1,3 +1,7 @@
 
 # Maestro run output
 .maestro/shots/
+
+# Local native prebuild output (EAS builds via CNG)
+android/
+ios/

@@ -44,6 +44,10 @@ export const authApi = {
   forgot: (_e: string) => wait({ ok: true as const }),
 };
 
+export const inquiryApi = {
+  send: (_draft: unknown) => wait({ ok: true as const, routedToMaker: false }),
+};
+
 // ---- find a gift (rule-based) ----
 export type FindResult = { id: string; title: string; brand: string; price: number | null; image: string; line: string; slug: string };
 export type FindResponse = {

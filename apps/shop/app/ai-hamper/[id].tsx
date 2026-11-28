@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { useQuery } from '@tanstack/react-query';
 import { colors, fonts, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
-import { hamperApi, img, imgSource } from '../../src/api';
+import { hamperApi, imgSource } from '../../src/api';
 import { pictureProblem } from '../../src/AiHampers';
 import { PAD } from '../../src/ui';
 import { useAuth } from '../../src/session';
@@ -31,7 +31,7 @@ export default function AiHamperScreen() {
       <Text style={s.h}>What is inside</Text>
       {h.items.map(i => (
         <Pressable key={i.id} style={s.row} disabled={!i.slug} onPress={() => router.push(`/product/${i.slug}`)} testID={`item-${i.slug ?? i.id}`}>
-          {i.imageUrl ? <Image source={{ uri: img(i.imageUrl) ?? undefined }} style={s.thumb} contentFit="cover" /> : null}
+          {i.imageUrl ? <Image source={imgSource(i.imageUrl)} style={s.thumb} contentFit="cover" /> : null}
           <View style={{ flex: 1 }}>
             <Text style={s.name}>{i.name}</Text>
             {i.brand ? <Text style={s.brand}>{i.brand}</Text> : null}
