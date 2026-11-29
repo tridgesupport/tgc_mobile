@@ -24,6 +24,7 @@
       "expo-web-browser",
       "expo-font",
       "expo-splash-screen",
+      "expo-notifications",
       [
         "expo-build-properties",
         {

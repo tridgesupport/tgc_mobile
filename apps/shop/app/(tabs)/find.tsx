@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { ScrollView, FlatList, View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useMutation } from '@tanstack/react-query';
@@ -8,16 +8,34 @@ import { api, imgSource, LIVE } from '../../src/api';
 import { findApi } from '../../src/mock/api';
 import { PAD } from '../../src/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { HamperPicture } from '../../src/HamperPicture';
 import { AiHampers } from '../../src/AiHampers';
 
 type Option = { label: string; add_text: string };
 type Question = { slot: string; question: string; why?: string; options: Option[] };
-type Result = { id: string; slug?: string; title: string; brand: string; price: number | null; image: string; line: string };
-type FindResponse = { view: 'questions' | 'results' | string; flow?: { base: string; message: string; first: Question }; results?: Result[]; heading?: string; note?: string; error?: string; query?: string; budget?: number | null; refine?: { label: string; query: string }[]; vibes?: { label: string; query: string }[] };
+type Result = { id: string; slug?: string; title: string; brand: string; price: number | null; image: string; details?: string };
+type FindResponse = { view: 'questions' | 'results' | string; flow?: { base: string; message: string; first: Question }; results?: Result[]; parts?: Result[]; spare?: Result[]; heading?: string; note?: string; error?: string; plan_note?: string; gone?: string[]; query?: string; budget?: number | null; refine?: { label: string; query: string }[]; vibes?: { label: string; query: string }[] };
 
 // The website's budget buttons.
 const BUDGETS: [string, number | null][] = [['Any', null], ['Under ₹1,000', 1000], ['Under ₹2,500', 2500], ['Under ₹5,000', 5000], ['Under ₹10,000', 10000]];
+
+// The website's rule for splitting ready-made hampers from single pieces.
+const isHamper = (r: Result) => /\bhampers?\b/i.test(r.title) || /\*\*Category:\*\*[^\n]*hamper/i.test(r.details ?? '');
+
+/** One sideways-scrolling row of results. */
+function Row({ items, testID }: { items: Result[]; testID: string }) {
+  return (
+    <FlatList horizontal testID={testID} data={items} keyExtractor={r => r.id} showsHorizontalScrollIndicator={false}
+      style={s.row} contentContainerStyle={s.rowContent}
+      renderItem={({ item: r }) => (
+        <Pressable style={s.card} onPress={() => router.push(r.slug ? `/product/${r.slug}` : `/product/id:${r.id}`)} testID={`result-${r.id}`}>
+          <Image source={imgSource(r.image.startsWith('http') ? r.image : `/api/find/${r.image}`)} style={s.thumb} contentFit="cover" />
+          <Text style={s.brand} numberOfLines={1}>{r.brand}</Text>
+          <Text style={s.name} numberOfLines={2}>{r.title}</Text>
+          <Text style={s.price}>{r.price ? formatINR(r.price) : 'Price on request'}</Text>
+        </Pressable>
+      )} />
+  );
+}
 
 export default function Find() {
   const [text, setText] = useState('');
@@ -34,6 +52,12 @@ export default function Find() {
   // The budget the results on show were found with; a newly pressed chip changes nothing until the next search.
   const searched = run.variables?.budget ?? null;
   const usedBudget = res?.budget ?? searched;
+  // A brief with several needs comes back "grouped" (a gift set plus more ideas); both go into the same rows.
+  const grouped = res?.view === 'grouped';
+  const shown = grouped || res?.view === 'results';
+  const results = grouped ? [...(res?.parts ?? []), ...(res?.spare ?? [])] : res?.results ?? [];
+  const matched = results.filter(r => !isHamper(r));
+  const hampers = results.filter(isHamper);
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
@@ -54,7 +78,7 @@ export default function Find() {
         <Button title="Find gifts" disabled={text.trim().length < 3} loading={run.isPending && !query.includes('|')} onPress={() => go(text.trim(), false)} style={{ marginTop: 12 }} />
 
         {run.isPending ? <View style={{ marginTop: 32, alignItems: 'center' }}><ActivityIndicator color={colors.gold} /><Text style={s.muted}>Looking through the collection…</Text></View> : null}
-        {run.error ? <ErrorRetry message={(run.error as Error).message} onRetry={() => go(query, res?.view === 'results')} /> : null}
+        {run.error ? <ErrorRetry message={(run.error as Error).message} onRetry={() => go(query, shown)} /> : null}
 
         {q && !run.isPending ? (
           <View style={{ marginTop: 28 }}>
@@ -67,29 +91,26 @@ export default function Find() {
           </View>
         ) : null}
 
-        {res?.view === 'results' && !run.isPending ? (
+        {shown && !run.isPending ? (
           <View style={{ marginTop: 28 }}>
-            <Text style={s.q}>{res.heading ?? 'Our suggestions'}</Text>
-            {res.error ? <Text style={s.muted}>{res.error}</Text> : null}
-            {(res.results ?? []).map((r, i) => (
-              <View key={r.id}>
-              <Pressable style={s.card} onPress={() => router.push(r.slug ? `/product/${r.slug}` : `/product/id:${r.id}`)} testID={`result-${r.id}`}>
-                <Image source={imgSource(r.image.startsWith('http') ? r.image : `/api/find/${r.image}`)} style={s.thumb} contentFit="cover" />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.brand}>{r.brand}</Text>
-                  <Text style={s.name} numberOfLines={2}>{r.title}</Text>
-                  <Text style={s.price}>{r.price ? formatINR(r.price) : 'Price on request'}</Text>
-                  <Text style={s.line} numberOfLines={3}>{r.line}</Text>
-                </View>
-              </Pressable>
-              {LIVE && i === 0 ? <HamperPicture query={query} productId={r.id} /> : null}
-              </View>
-            ))}
+            {matched.length ? <Text style={s.eyebrow}>{matched.length} piece{matched.length === 1 ? '' : 's'} for you</Text> : null}
+            <Text style={s.q}>{res?.heading ?? (res?.parts?.length ? 'A gift set for your request' : 'Our suggestions')}</Text>
+            {res?.error ? <Text style={s.muted}>{res.error}</Text> : null}
+            {[...(res?.gone ?? []), res?.plan_note].filter(Boolean).map(m => <Text key={m} style={s.muted}>{m}</Text>)}
+            {matched.length ? <Row items={matched} testID="find-matched" /> : null}
             <View style={s.chips}>
-              {[...(res.refine ?? []), ...(res.vibes ?? [])].map(c => <Pressable key={c.label} style={s.chip} onPress={() => go(c.query, true)}><Text style={s.chipText}>{c.label}</Text></Pressable>)}
+              {[...(res?.refine ?? []), ...(res?.vibes ?? [])].map(c => <Pressable key={c.label} style={s.chip} onPress={() => go(c.query, true)}><Text style={s.chipText}>{c.label}</Text></Pressable>)}
             </View>
-            {LIVE && res.results?.length ? (
-              <AiHampers key={`${res.query || query}|${usedBudget}`} request={res.query || query} budget={usedBudget} productIds={res.results.map(r => r.id).slice(0, 12)} />
+            {hampers.length ? (
+              <View testID="find-ready-made" style={s.section}>
+                <Text style={s.eyebrow}>{hampers.length} ready-made</Text>
+                <Text style={s.q}>Hampers that match</Text>
+                <Text style={s.muted}>Complete hampers, ready to give as they are.</Text>
+                <Row items={hampers} testID="find-ready-made-row" />
+              </View>
+            ) : null}
+            {LIVE && results.length ? (
+              <AiHampers key={`${res?.query || query}|${usedBudget}`} request={res?.query || query} budget={usedBudget} productIds={results.map(r => r.id).slice(0, 12)} />
             ) : null}
           </View>
         ) : null}
@@ -112,10 +133,13 @@ const s = StyleSheet.create({
   startOver: { alignSelf: 'center', marginTop: 20, padding: 8 },
   startOverText: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
   chipText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink },
-  card: { flexDirection: 'row', gap: 12, marginTop: 14, padding: 10, backgroundColor: colors.card, borderRadius: 4, borderWidth: 1, borderColor: colors.sand },
-  thumb: { width: 96, height: 120, borderRadius: 3, backgroundColor: colors.sand },
-  brand: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 0.8, color: colors.muted, textTransform: 'uppercase' },
-  name: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink, marginTop: 2 },
+  eyebrow: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 0.8, color: colors.muted, textTransform: 'uppercase', marginBottom: 2 },
+  section: { marginTop: 32 },
+  row: { marginHorizontal: -PAD, marginTop: 14 },
+  rowContent: { paddingHorizontal: PAD, gap: 10 },
+  card: { width: 160, padding: 8, backgroundColor: colors.card, borderRadius: 4, borderWidth: 1, borderColor: colors.sand },
+  thumb: { width: '100%', aspectRatio: 4 / 5, borderRadius: 3, backgroundColor: colors.sand },
+  brand: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 0.8, color: colors.muted, textTransform: 'uppercase', marginTop: 8 },
+  name: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink, marginTop: 2 },
   price: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink, marginTop: 3 },
-  line: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted, marginTop: 4 },
 });

@@ -117,7 +117,7 @@ export type HamperDetail = Pick<HamperSummary, 'id' | 'title' | 'status' | 'tota
   items: { id: string; name: string; brand: string | null; priceInr: number | null; imageUrl: string | null; slug: string | null }[];
 };
 export const hamperApi = {
-  start: (body: { request: string; budget: number | null; productIds: string[] }) => api<{ batchId: string | null; ids: string[]; message: string }>('/api/hampers/ai', { body }),
+  start: (body: { request: string; budget: number | null; productIds: string[]; count?: number }) => api<{ batchId: string | null; ids: string[]; message: string }>('/api/hampers/ai', { body }),
   list: () => api<{ hampers: HamperSummary[] }>('/api/m/hampers').then(r => r.hampers),
   get: (id: string) => api<{ hamper: HamperDetail }>(`/api/m/hampers/${encodeURIComponent(id)}`).then(r => r.hamper),
 };

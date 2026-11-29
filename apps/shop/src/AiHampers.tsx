@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { colors, fonts, Button, ErrorRetry, formatINR } from '@tgc/ui';
 import { ApiError, HamperSummary, hamperApi, imgSource } from './api';
-import { useAuth } from './session';
+import { useAuth, useData } from './session';
 
 /** The caller's AI hampers, re-read every few seconds while the screen is open and `waiting` says a picture is due. */
 export function useHampers(waiting: (all: HamperSummary[]) => boolean, enabled = true) {
@@ -42,15 +42,15 @@ export function HamperCard({ h }: { h: HamperSummary }) {
 
 type Props = { request: string; budget: number | null; productIds: string[] };
 
-/** Three AI hampers made from a search, shown under its results. */
+/** One AI hamper made from a search, shown under its results. */
 export function AiHampers(props: Props) {
   const { user } = useAuth();
   return (
     <View style={s.panel}>
-      <Text style={s.h}>Hampers designed for you</Text>
+      <Text style={s.h}>A hamper designed for you</Text>
       {user ? <Batch {...props} email={user.email} /> : (
         <>
-          <Text style={s.muted}>Sign in and we will design three hampers from your search.</Text>
+          <Text style={s.muted}>Sign in and we will design a hamper from your search.</Text>
           <Button title="Sign in" onPress={() => router.push('/login')} style={{ marginTop: 12 }} />
         </>
       )}
@@ -59,11 +59,16 @@ export function AiHampers(props: Props) {
 }
 
 function Batch({ request, budget, productIds, email }: Props & { email: string | null }) {
-  // A query, not a mutation, so coming back to the same search shows its batch instead of spending three more pictures.
+  const { trackHamper } = useData();
+  // A query, not a mutation, so coming back to the same search shows its batch instead of spending another picture.
   const start = useQuery({
     queryKey: ['hamper-start', email, request, budget],
-    queryFn: () => hamperApi.start({ request, budget, productIds }).catch(e => {
-      // 409: a batch is already being made, so show that one.
+    queryFn: () => hamperApi.start({ request, budget, productIds, count: 1 }).then(r => {
+      // The watcher says when it is ready, from any screen.
+      if (r.batchId && r.ids.length) trackHamper({ batchId: r.batchId, email, at: Date.now() });
+      return r;
+    }).catch(e => {
+      // 409: a hamper is already being made, so show that one.
       if (e instanceof ApiError && e.status === 409) return null;
       throw e;
     }),
@@ -81,11 +86,11 @@ function Batch({ request, budget, productIds, email }: Props & { email: string |
   const shown = list.data ? pick(list.data) : [];
   if (!shown.length) {
     if (list.error) return <ErrorRetry message={(list.error as Error).message} onRetry={() => list.refetch()} />;
-    return <View style={s.starting}><ActivityIndicator color={colors.gold} /><Text style={s.muted}>Designing three hampers…</Text></View>;
+    return <View style={s.starting}><ActivityIndicator color={colors.gold} /><Text style={s.muted}>Designing your hamper…</Text></View>;
   }
   return (
     <>
-      <Text style={s.muted}>{busy ? 'Your last hampers are still being made.' : start.data?.message || 'Pictures take about a minute.'}</Text>
+      <Text style={s.muted}>{busy ? 'Your last hamper is still being made.' : start.data?.message || 'The picture takes about 30 seconds.'}</Text>
       {shown.map(h => <HamperCard key={h.id} h={h} />)}
     </>
   );

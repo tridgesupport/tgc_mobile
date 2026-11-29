@@ -6,8 +6,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-garamond';
 import { Jost_400Regular, Jost_500Medium } from '@expo-google-fonts/jost';
-import { colors } from '@tgc/ui';
+import { colors, ToastHost } from '@tgc/ui';
 import { SessionProvider, useAuth } from '../src/session';
+import { LIVE } from '../src/api';
+import { HamperWatcher } from '../src/HamperWatcher';
 
 SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 2 } } });
@@ -45,7 +47,7 @@ export default function Root() {
   if (!loaded) return null;
   return (
     <QueryClientProvider client={queryClient}>
-      <SessionProvider><StatusBar style="dark" /><Shell /></SessionProvider>
+      <SessionProvider><StatusBar style="dark" /><Shell />{LIVE ? <HamperWatcher /> : null}<ToastHost /></SessionProvider>
     </QueryClientProvider>
   );
 }

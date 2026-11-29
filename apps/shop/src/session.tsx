@@ -33,11 +33,16 @@ export type Order = {
   address: Address; giftMessage?: string; payment: string; paymentId: string; tracking?: string;
 };
 export type Notice = { id: string; at: number; title: string; body: string; read: boolean; href?: string };
-type Data = { orders: Order[]; addresses: Address[]; notices: Notice[] };
+/** The AI hamper being pictured, kept so it is still watched after a restart. */
+export type PendingHamper = { batchId: string; email: string | null; at: number };
+type Data = { orders: Order[]; addresses: Address[]; notices: Notice[]; pendingHamper?: PendingHamper | null };
 type DataCtx = Data & {
   addAddress: (a: Omit<Address, 'id'>) => Address; removeAddress: (id: string) => void;
   placeOrder: (o: Omit<Order, 'id' | 'createdAt' | 'status'>) => Order; cancelOrder: (id: string) => void;
   markRead: (id?: string) => void; unread: number;
+  trackHamper: (p: PendingHamper) => void;
+  /** Stops watching; a notice, if given, goes into the inbox once. */
+  finishHamper: (notice: Omit<Notice, 'at' | 'read'> | null) => void;
   deleteAccount: () => Promise<void>;
 };
 const DataC = createContext<DataCtx>(null!);
@@ -90,6 +95,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     try { await authApi.logout(); } catch { /* token may be gone */ }
     await setToken(null).catch(() => {}); await AsyncStorage.removeItem(USER_KEY); setUser(null);
+    // The next person on this phone must not see this account's hamper notices.
+    setData(d => ({ ...d, pendingHamper: null, notices: d.notices.filter(n => !n.id.startsWith('hamper-')) }));
     if (LIVE) { setLines([]); setSlugs([]); client.removeQueries({ queryKey: ['cart'] }); client.removeQueries({ queryKey: ['wish'] }); }
   }, [client]);
   const updateUser = useCallback((p: Partial<User>) => setUser(u => { if (!u) return u; const n = { ...u, ...p }; AsyncStorage.setItem(USER_KEY, JSON.stringify(n)); return n; }), []);
@@ -187,6 +194,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     },
     cancelOrder: id => setData(d => ({ ...d, orders: d.orders.map(o => o.id === id && o.status === 'confirmed' ? { ...o, status: 'cancelled' } : o) })),
     markRead: id => setData(d => ({ ...d, notices: d.notices.map(n => !id || n.id === id ? { ...n, read: true } : n) })),
+    trackHamper: p => setData(d => ({ ...d, pendingHamper: p })),
+    finishHamper: notice => setData(d => ({
+      ...d, pendingHamper: null,
+      notices: notice && !d.notices.some(n => n.id === notice.id) ? [{ ...notice, at: Date.now(), read: false }, ...d.notices] : d.notices,
+    })),
     deleteAccount: async () => { setData(EMPTY); setLines([]); setSlugs([]); await signOut(); await AsyncStorage.multiRemove([CART_KEY, WISH_KEY, DATA_KEY, USER_KEY]); },
   }), [data, signOut]);
 
