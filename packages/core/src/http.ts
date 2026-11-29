@@ -21,6 +21,31 @@ interface Opts {
   timeoutMs?: number;
 }
 
+type Reply = { status: number; ok: boolean; text: () => Promise<string> };
+
+/**
+ * Uploads go through XMLHttpRequest: Expo's global fetch rejects React Native's
+ * { uri, name, type } file parts, while XHR streams them from disk.
+ */
+function sendForm(url: string, method: string, headers: Record<string, string>, form: FormData, signal: AbortSignal): Promise<Reply> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    const done = () => signal.removeEventListener('abort', abort);
+    xhr.open(method, url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.onload = () => {
+      done();
+      resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, text: async () => xhr.responseText });
+    };
+    xhr.onerror = () => { done(); reject(new Error('Network request failed')); };
+    xhr.onabort = () => { done(); reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); };
+    signal.addEventListener('abort', abort);
+    if (signal.aborted) return reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+    xhr.send(form);
+  });
+}
+
 async function once(path: string, o: Opts): Promise<any> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), o.timeoutMs ?? TIMEOUT_MS);
@@ -32,10 +57,13 @@ async function once(path: string, o: Opts): Promise<any> {
     }
     if (o.raw) headers['Content-Type'] = o.raw.contentType;
     else if (o.body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(`${STORE_API_URL}${path}`, {
-      method: o.method ?? 'GET', headers, signal: ctrl.signal,
-      body: o.raw?.body ?? o.form ?? (o.body !== undefined ? JSON.stringify(o.body) : undefined),
-    });
+    const url = `${STORE_API_URL}${path}`;
+    const res: Reply = o.form
+      ? await sendForm(url, o.method ?? 'POST', headers, o.form, ctrl.signal)
+      : await fetch(url, {
+        method: o.method ?? 'GET', headers, signal: ctrl.signal,
+        body: o.raw?.body ?? (o.body !== undefined ? JSON.stringify(o.body) : undefined),
+      });
     const text = await res.text();
     let data: any = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }

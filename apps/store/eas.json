@@ -6,8 +6,8 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_STORE_API_URL": "https://tgc-self-serve-upload.onrender.com",
-        "EXPO_PUBLIC_PORTAL_URL": "https://tgc-self-serve-upload.onrender.com"
+        "EXPO_PUBLIC_STORE_API_URL": "https://thegiftcollective.store",
+        "EXPO_PUBLIC_PORTAL_URL": "https://thegiftcollective.store"
       }
     },
     "production": { "autoIncrement": true }

@@ -154,6 +154,8 @@ export default function Profile() {
 
       <Section title="Catalogue and imports">
         <Button title="How your catalogue reaches us" kind="ghost" onPress={() => router.push('/catalogue-source')} />
+        <Button testID="profile.brand_page" title="Brand page and Instagram" kind="ghost" onPress={() => router.push('/brand-page')} style={{ marginTop: 8 }} />
+        <Button testID="profile.video" title="Video to products" kind="ghost" onPress={() => router.push('/video-to-products')} style={{ marginTop: 8 }} />
       </Section>
 
       <Section title="Change password">

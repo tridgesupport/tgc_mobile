@@ -12,6 +12,9 @@ export default function ProductEdit() {
   const p = JSON.parse(data) as Product;
   const { user } = useAuth();
   const router = useRouter();
+  const [title, setTitle] = useState(p.title ?? '');
+  const [desc, setDesc] = useState(p.description ?? '');
+  const canEditText = p.status === undefined || p.status === 'approved' || p.status === 'pending';
   const [price, setPrice] = useState(String(p.vendor_price ?? p.price ?? ''));
   const [stock, setStock] = useState(String(p.inventory_quantity ?? ''));
   const [days, setDays] = useState(String(p.delivery_days ?? ''));
@@ -28,7 +31,14 @@ export default function ProductEdit() {
     const num = (s: string) => (s.trim() === '' ? undefined : Number(s));
     const np = num(price), ns = num(stock), nd = num(days), nm = num(moq);
     if ([np, ns, nd].some((n) => n !== undefined && (isNaN(n) || n < 0))) return Alert.alert('Enter valid numbers.');
+    if (np !== undefined && np < 0.01) return Alert.alert('Price must be above 0.');
+    if (nd !== undefined && (!Number.isInteger(nd) || nd < 1)) return Alert.alert('Delivery days must be a whole number of at least 1.');
     if (nm !== undefined && (isNaN(nm) || nm < 1)) return Alert.alert('Minimum order quantity must be at least 1.');
+    if (canEditText) {
+      if (!title.trim()) return Alert.alert('The product name cannot be empty.');
+      if (title.trim() !== (p.title ?? '')) patch.title = title.trim();
+      if (desc.trim() !== (p.description ?? '').trim()) patch.description = desc.trim();
+    }
     if (np !== undefined && np !== Number(p.vendor_price ?? p.price)) patch.vendor_price = np;
     if (ns !== undefined && ns !== p.inventory_quantity) patch.inventory_quantity = Math.round(ns);
     if (nd !== undefined && nd !== p.delivery_days) patch.delivery_days = Math.round(nd);
@@ -69,6 +79,12 @@ export default function ProductEdit() {
         <ProductImage uri={p.imagekit_optimized_url || p.imagekit_url} size={72} />
         <Title style={{ fontSize: 22, flex: 1 }}>{p.title}</Title>
       </Row>
+      {canEditText ? (
+        <>
+          <Input testID="product.title" label="Product name" value={title} onChangeText={setTitle} />
+          <Input testID="product.description" label="Description" value={desc} onChangeText={setDesc} multiline style={{ minHeight: 110, textAlignVertical: 'top' }} />
+        </>
+      ) : null}
       <Input testID="product.price" label="Price (₹)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
       <Input testID="product.stock" label="Stock" value={stock} onChangeText={setStock} keyboardType="number-pad" />
       <Input testID="product.moq" label="Minimum order quantity (MOQ)" value={moq} onChangeText={setMoq} keyboardType="number-pad" />
