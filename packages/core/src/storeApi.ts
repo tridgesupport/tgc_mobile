@@ -1,6 +1,6 @@
 import { request } from './http';
 import type {
-  AdminSummary, BespokeItem, BrandPage, BrandPagePatch, BulkResult, BulkUpdates, IgKind, IgMedia, NewVideoProduct,
+  AdminSummary, BespokeCallView, BespokeItem, BrandPage, BrandPagePatch, BulkResult, BulkUpdates, IgKind, IgMedia, NewVideoProduct,
   PdfImport, PdfImportProduct, PdfProductPatch, PdfSendResult, Product, ProductPatch, QualityProduct, User, Vendor, VendorOrder, VendorSummary,
   VideoJob, VideoOptions,
 } from './types';
@@ -46,15 +46,20 @@ export const storeApi = {
     request(`/api/vendors/${v}/products/${pid}/quality-response`, { method: 'POST', body }),
   bespoke: (v: string) =>
     request<{ new: BespokeItem[]; conversations: BespokeItem[]; unread_total: number }>(`/api/vendors/${v}/bespoke`),
-  bespokeAccept: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${rid}/accept`, { method: 'POST', body: {} }),
-  bespokeDecline: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${rid}/decline`, { method: 'POST', body: {} }),
-  bespokeMessages: (v: string, rid: string) =>
-    request<{ messages: any[]; open: boolean; title: string; request_id: string }>(`/api/vendors/${v}/bespoke/${rid}/messages`),
+  bespokeAccept: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/accept`, { method: 'POST', body: {} }),
+  bespokeDecline: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/decline`, { method: 'POST', body: {} }),
+  /** `peek` reads without marking the thread read. */
+  bespokeMessages: (v: string, rid: string, peek = false) =>
+    request<{ messages: any[]; open: boolean; title: string; request_id: string; call: BespokeCallView | null }>(
+      `/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/messages${peek ? '?peek=true' : ''}`),
+  bespokeCall: (v: string, rid: string, action: 'start' | 'accept' | 'decline' | 'end', callId?: string) =>
+    request<{ call: BespokeCallView | null; agora?: { appId: string; channel: string; uid: number; token: string } | null }>(
+      `/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/call`, { method: 'POST', body: { action, callId } }),
   bespokeSend: (v: string, rid: string, body: string, files: { uri: string; name: string; type: string }[] = []) => {
     const form = new FormData();
     form.append('body', body);
     for (const f of files) form.append('files', { uri: f.uri, name: f.name, type: f.type } as any);
-    return request(`/api/vendors/${v}/bespoke/${rid}/messages`, { method: 'POST', form });
+    return request(`/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/messages`, { method: 'POST', form });
   },
 
   // ---- vendor: auth variants, registration, catalogue source, imports ----

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { useQuery } from '@tanstack/react-query';
 import { showToast } from '@tgc/core';
+import { readCallData } from '@tgc/ui';
 import { hamperApi } from './api';
 import { useAuth, useData } from './session';
 
@@ -21,7 +22,7 @@ export function HamperWatcher() {
   const told = useRef('');
   const list = useQuery({
     queryKey: ['hampers', user?.email],
-    queryFn: hamperApi.list,
+    queryFn: () => hamperApi.list(),
     enabled: !!pending,
     staleTime: 0,
     refetchInterval: pending ? 4000 : false,
@@ -36,13 +37,15 @@ export function HamperWatcher() {
     })().catch(() => {});
   }, []);
 
-  // Opens the hamper when its notification is tapped, including a tap that started the app.
+  // Opens the hamper, or the chat of a missed call, when its notification is tapped, including a tap that started the app.
   useEffect(() => {
     if (loading) return;
     const open = (r: Notifications.NotificationResponse) => {
       const href = r.notification.request.content.data?.href;
       Notifications.clearLastNotificationResponse();
-      if (typeof href === 'string') router.push(href as never);
+      const call = readCallData(r.notification.request.content.data);
+      if (call?.type === 'call_missed') router.push({ pathname: '/bespoke/chat', params: { id: call.rid, recipient: call.recipientId, name: call.from } });
+      else if (typeof href === 'string') router.push(href as never);
     };
     const last = Notifications.getLastNotificationResponse();
     if (last) open(last);

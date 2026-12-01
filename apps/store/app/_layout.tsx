@@ -8,7 +8,8 @@ import { CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-gara
 import { Jost_400Regular, Jost_500Medium } from '@expo-google-fonts/jost';
 import { AuthProvider, persister, queryClient, startOfflineSync, useAuth } from '@tgc/core';
 import { View } from 'react-native';
-import { ToastHost, colors } from '@tgc/ui';
+import { CallSetupPrompt, LockGuard, ToastHost, colors } from '@tgc/ui';
+import { useCalls } from '../components/calls';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -16,8 +17,11 @@ function Shell() {
   const { loading, user } = useAuth();
   useEffect(() => { if (!loading) SplashScreen.hideAsync(); }, [loading]);
   useEffect(() => (user ? startOfflineSync() : undefined), [user]);
+  useCalls(loading ? null : user?.vendor_id ?? null);
   if (loading) return null;
   return (
+    <>
+    {user?.vendor_id ? <CallSetupPrompt /> : null}
     <Stack screenOptions={{ headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: 'Jost_500Medium' }, contentStyle: { backgroundColor: colors.cream } }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
@@ -26,7 +30,10 @@ function Shell() {
       <Stack.Screen name="onboarding" options={{ title: "Register your brand" }} />
       <Stack.Screen name="(vendor)" options={{ headerShown: false }} />
       <Stack.Screen name="(admin)" options={{ headerShown: false }} />
+      <Stack.Screen name="bespoke/[rid]" options={{ title: 'Bespoke chat' }} />
+      <Stack.Screen name="bespoke/call" options={{ title: 'Call' }} />
     </Stack>
+    </>
   );
 }
 
@@ -40,6 +47,7 @@ export default function Root() {
         <View style={{ flex: 1 }}>
           <Shell />
           <ToastHost />
+          <LockGuard />
         </View>
       </AuthProvider>
     </PersistQueryClientProvider>

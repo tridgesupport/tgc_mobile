@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { colors, fonts, Button, EmptyState, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
-import { imgSource } from '../../src/api';
+import { imgSource, LIVE } from '../../src/api';
 import { PAD } from '../../src/ui';
 import { maxQtyFor, useAuth, useCart } from '../../src/session';
 
@@ -24,7 +24,7 @@ export default function CartScreen() {
           return (
           <View key={l.key} style={s.line} testID={`cart-${l.slug}`}>
             <Pressable onPress={() => !l.custom && router.push(`/product/${l.slug}`)}>
-              <Image source={imgSource(l.image)} style={s.thumb} contentFit="cover" />
+              <Image source={imgSource(l.image)} style={s.thumb} contentFit="contain" />
             </Pressable>
             <View style={{ flex: 1 }}>
               <Text style={s.brand}>{l.brand}</Text>
@@ -47,9 +47,9 @@ export default function CartScreen() {
         })}
         {cart.lines.length ? (
           <View style={{ marginTop: 20 }}>
-            <View style={s.total}><Text style={s.name}>Subtotal</Text><Text style={s.totalNum}>{formatINR(cart.total)}</Text></View>
-            <Text style={s.hint}>Delivery is calculated at checkout. Free above ₹3,000.</Text>
-            <Button title={user ? 'Checkout' : 'Sign in to checkout'} disabled={cart.lines.some(l => l.soldOut || !l.price)} onPress={() => router.push(user ? '/checkout' : '/login')} style={{ marginTop: 14 }} />
+            <View style={s.total}><Text style={s.name}>Subtotal</Text><Text style={s.totalNum}>{cart.total > 0 ? formatINR(cart.total) : 'Price on request'}</Text></View>
+            {cart.total > 0 ? <Text style={s.hint}>Delivery is calculated at checkout. Free above ₹3,000.</Text> : null}
+            <Button title={user ? 'Checkout' : 'Sign in to checkout'} disabled={cart.lines.some(l => l.soldOut || (!LIVE && !l.price))} onPress={() => router.push(user ? '/checkout' : '/login')} style={{ marginTop: 14 }} />
           </View>
         ) : null}
       </ScrollView>

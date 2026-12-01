@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi, cartApi, wishApi, loadToken, setToken, LIVE, User, Card, CartData, CartOp, ServerLine, WishData } from './api';
 import { useSynced } from './synced';
+import { registerPush, unregisterPush } from './push';
 
 type AuthCtx = { user: User | null; loading: boolean; signIn: (t: string, u: User) => Promise<void>; signOut: () => Promise<void>; updateUser: (p: Partial<User>) => void };
 const Auth = createContext<AuthCtx>(null!);
@@ -92,12 +93,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (!LIVE) await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
     setData(d => d.notices.length ? d : { ...d, notices: [{ id: uid(), at: Date.now(), title: 'Welcome to The Gift Collective', body: 'Free delivery on orders above ₹3,000.', read: false }] });
   }, []);
+  useEffect(() => { if (LIVE && user?.id) void registerPush(); }, [user?.id]);
   const signOut = useCallback(async () => {
+    // While still signed in, so this phone stops ringing for this account.
+    await unregisterPush();
     try { await authApi.logout(); } catch { /* token may be gone */ }
     await setToken(null).catch(() => {}); await AsyncStorage.removeItem(USER_KEY); setUser(null);
     // The next person on this phone must not see this account's hamper notices.
     setData(d => ({ ...d, pendingHamper: null, notices: d.notices.filter(n => !n.id.startsWith('hamper-')) }));
-    if (LIVE) { setLines([]); setSlugs([]); client.removeQueries({ queryKey: ['cart'] }); client.removeQueries({ queryKey: ['wish'] }); }
+    if (LIVE) { setLines([]); setSlugs([]); client.removeQueries({ queryKey: ['cart'] }); client.removeQueries({ queryKey: ['wish'] }); client.removeQueries({ queryKey: ['orders'] }); client.removeQueries({ queryKey: ['addresses'] }); }
   }, [client]);
   const updateUser = useCallback((p: Partial<User>) => setUser(u => { if (!u) return u; const n = { ...u, ...p }; AsyncStorage.setItem(USER_KEY, JSON.stringify(n)); return n; }), []);
 

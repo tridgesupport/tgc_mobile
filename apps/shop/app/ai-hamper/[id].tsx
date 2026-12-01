@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
-import { useQuery } from '@tanstack/react-query';
-import { colors, fonts, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { colors, fonts, Button, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
 import { hamperApi, imgSource } from '../../src/api';
 import { pictureProblem } from '../../src/AiHampers';
 import { PAD } from '../../src/ui';
@@ -22,16 +22,17 @@ export default function AiHamperScreen() {
   if (!h) return <View style={{ padding: PAD }}>{error ? <ErrorRetry message={(error as Error).message} onRetry={() => refetch()} /> : <Skeleton height={220} count={2} />}</View>;
   return (
     <ScrollView contentContainerStyle={{ padding: PAD, paddingBottom: 40 }}>
-      {h.image ? <Image source={imgSource(h.image)} style={s.pic} contentFit="cover" testID="ai-hamper-image" /> : (
+      {h.image ? <Image source={imgSource(h.image)} style={s.pic} contentFit="contain" testID="ai-hamper-image" /> : (
         <View style={[s.pic, s.wait]}><Text style={s.muted}>{h.status === 'generating' ? 'Your picture is still being made.' : pictureProblem(h)}</Text></View>
       )}
       <Text style={s.title}>{h.title}</Text>
       {h.totalInr ? <Text style={s.total}>{formatINR(h.totalInr)}</Text> : null}
       <Text style={s.muted}>{h.description}</Text>
+      {h.canBuy ? <AddToCart key={h.id} id={h.id} /> : null}
       <Text style={s.h}>What is inside</Text>
       {h.items.map(i => (
         <Pressable key={i.id} style={s.row} disabled={!i.slug} onPress={() => router.push(`/product/${i.slug}`)} testID={`item-${i.slug ?? i.id}`}>
-          {i.imageUrl ? <Image source={imgSource(i.imageUrl)} style={s.thumb} contentFit="cover" /> : null}
+          {i.imageUrl ? <Image source={imgSource(i.imageUrl)} style={s.thumb} contentFit="contain" /> : null}
           <View style={{ flex: 1 }}>
             <Text style={s.name}>{i.name}</Text>
             {i.brand ? <Text style={s.brand}>{i.brand}</Text> : null}
@@ -45,7 +46,30 @@ export default function AiHamperScreen() {
   );
 }
 
+function AddToCart({ id }: { id: string }) {
+  const client = useQueryClient();
+  const [state, setState] = useState<'idle' | 'busy' | 'added'>('idle');
+  const [error, setError] = useState('');
+  const add = async () => {
+    setState('busy'); setError('');
+    try {
+      await hamperApi.addToCart(id);
+      await client.invalidateQueries({ queryKey: ['cart'] });
+      setState('added');
+    } catch (e) { setError((e as Error).message); setState('idle'); }
+  };
+  return (
+    <View style={{ marginTop: 16, gap: 8 }}>
+      {state === 'added'
+        ? <Button title="Added — view cart" onPress={() => router.push('/(tabs)/cart')} testID="hamper-view-cart" />
+        : <Button title="Add hamper to cart" loading={state === 'busy'} onPress={add} testID="hamper-add-cart" />}
+      {error ? <Text style={s.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  error: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger },
   pic: { width: '100%', aspectRatio: 1, borderRadius: 4, backgroundColor: colors.sand },
   wait: { alignItems: 'center', justifyContent: 'center', padding: 20 },
   title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink, marginTop: 16 },

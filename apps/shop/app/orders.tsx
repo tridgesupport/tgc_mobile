@@ -4,8 +4,10 @@ import { router } from 'expo-router';
 import { colors, fonts, Badge, EmptyState, formatINR } from '@tgc/ui';
 import { PAD } from '../src/ui';
 import { useData } from '../src/session';
+import { LIVE } from '../src/api';
+import LiveOrders from '../src/live/LiveOrders';
 
-export default function Orders() {
+function DemoOrders() {
   const { orders } = useData();
   return (
     <FlatList data={orders} keyExtractor={o => o.id} contentContainerStyle={{ padding: PAD, gap: 12 }}
@@ -19,6 +21,8 @@ export default function Orders() {
       )} />
   );
 }
+export default LIVE ? LiveOrders : DemoOrders;
+
 const s = StyleSheet.create({
   card: { padding: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4, gap: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

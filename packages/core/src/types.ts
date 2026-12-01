@@ -107,6 +107,11 @@ export interface NewVideoProduct {
   crops?: Record<string, CropRect>;
 }
 
+export interface BespokeCallView {
+  id: string; status: 'ringing' | 'active' | 'ended' | 'missed' | 'declined'; caller: 'customer' | 'maker';
+  createdAt: string; answeredAt: string | null;
+}
+
 export interface BespokeItem {
   recipient_id: string; request_id: string; title: string; brief?: string; occasion?: string | null;
   recipient_status?: string; request_status?: string; unread?: number; needed_by?: string | null;

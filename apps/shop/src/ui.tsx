@@ -18,7 +18,7 @@ export function ProductTile({ item }: { item: Card }) {
   return (
     <Pressable onPress={() => router.push(`/product/${item.slug}`)} style={{ width: w, marginBottom: PAD }} testID={`tile-${item.slug}`}>
       <View style={{ width: w, height: w * 1.25, backgroundColor: colors.sand, borderRadius: 4, overflow: 'hidden' }}>
-        {item.image ? <Image source={imgSource(item.image.url)} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
+        {item.image ? <Image source={imgSource(item.image.url)} style={StyleSheet.absoluteFill} contentFit="contain" transition={150} /> : null}
         <Pressable hitSlop={8} onPress={() => wish.toggle(item.slug, item)} style={s.heart} testID={`wish-${item.slug}`}>
           <Ionicons name={liked ? 'heart' : 'heart-outline'} size={18} color={liked ? colors.danger : colors.ink} />
         </Pressable>

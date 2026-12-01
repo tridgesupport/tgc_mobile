@@ -49,7 +49,7 @@ export default function ProductScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <FlatList data={images} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(a, i) => a.url + i}
           onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-          renderItem={({ item }) => <Image source={imgSource(item.url)} style={{ width, height: width * 1.2, backgroundColor: colors.sand }} contentFit="cover" />} />
+          renderItem={({ item }) => <Image source={imgSource(item.url)} style={{ width, height: width * 1.2, backgroundColor: colors.sand }} contentFit="contain" />} />
         {images.length > 1 ? <View style={s.dots}>{images.map((_, i) => <View key={i} style={[s.dot, i === page && { backgroundColor: colors.ink }]} />)}</View> : null}
         <View style={{ padding: PAD }}>
           <Text style={s.brand}>{p.brand}</Text>

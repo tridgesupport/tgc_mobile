@@ -10,7 +10,13 @@
         "EXPO_PUBLIC_PORTAL_URL": "https://thegiftcollective.store"
       }
     },
-    "production": { "autoIncrement": true }
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_STORE_API_URL": "https://thegiftcollective.store",
+        "EXPO_PUBLIC_PORTAL_URL": "https://thegiftcollective.store"
+      }
+    }
   },
   "submit": { "production": {} }
 }

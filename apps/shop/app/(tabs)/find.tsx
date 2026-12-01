@@ -9,6 +9,7 @@ import { findApi } from '../../src/mock/api';
 import { PAD } from '../../src/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AiHampers } from '../../src/AiHampers';
+import { BriefCard } from '../../src/BriefCard';
 
 type Option = { label: string; add_text: string };
 type Question = { slot: string; question: string; why?: string; options: Option[] };
@@ -28,7 +29,7 @@ function Row({ items, testID }: { items: Result[]; testID: string }) {
       style={s.row} contentContainerStyle={s.rowContent}
       renderItem={({ item: r }) => (
         <Pressable style={s.card} onPress={() => router.push(r.slug ? `/product/${r.slug}` : `/product/id:${r.id}`)} testID={`result-${r.id}`}>
-          <Image source={imgSource(r.image.startsWith('http') ? r.image : `/api/find/${r.image}`)} style={s.thumb} contentFit="cover" />
+          <Image source={imgSource(r.image.startsWith('http') ? r.image : `/api/find/${r.image}`)} style={s.thumb} contentFit="contain" />
           <Text style={s.brand} numberOfLines={1}>{r.brand}</Text>
           <Text style={s.name} numberOfLines={2}>{r.title}</Text>
           <Text style={s.price}>{r.price ? formatINR(r.price) : 'Price on request'}</Text>
@@ -114,6 +115,8 @@ export default function Find() {
             ) : null}
           </View>
         ) : null}
+
+        {LIVE && !run.isPending ? <BriefCard /> : null}
 
         {text || res ? <Pressable onPress={startOver} testID="find-start-over" style={s.startOver}><Text style={s.startOverText}>Start over</Text></Pressable> : null}
       </ScrollView>

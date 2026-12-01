@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, Button, Body, Input } from '@tgc/ui';
 import { PAD } from '../../src/ui';
 import { LIVE } from '../../src/api';
+import { useOrders } from '../../src/live/queries';
 import { useAuth, useData, useWishlist } from '../../src/session';
 
 function Row({ icon, label, href, badge, onPress, danger }: { icon: keyof typeof Ionicons.glyphMap; label: string; href?: string; badge?: number; onPress?: () => void; danger?: boolean }) {
@@ -23,6 +24,8 @@ export default function Account() {
   const { user, signOut, updateUser } = useAuth();
   const { unread, orders, deleteAccount } = useData();
   const wish = useWishlist();
+  const live = useOrders();
+  const orderCount = LIVE ? live.data?.length ?? 0 : orders.length;
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
 
@@ -49,7 +52,7 @@ export default function Account() {
               </Pressable>
             )}
             <View style={{ marginTop: 20 }}>
-              <Row icon="receipt-outline" label="My orders" href="/orders" badge={orders.length || undefined} />
+              <Row icon="receipt-outline" label="My orders" href="/orders" badge={orderCount || undefined} />
               <Row icon="heart-outline" label="Wishlist" href="/wishlist" badge={wish.slugs.length || undefined} />
               <Row icon="location-outline" label="Addresses" href="/addresses" />
               <Row icon="notifications-outline" label="Notifications" href="/notifications" badge={unread || undefined} />

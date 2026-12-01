@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth } from '@tgc/core';
-import { ActionButton, Body, Button, ErrorRetry, Input, ProductImage, Row, Skeleton, colors } from '@tgc/ui';
+import { ActionButton, Body, Button, CallBar, ErrorRetry, Input, ProductImage, Row, Skeleton, colors, useAgoraCall, isUnanswered } from '@tgc/ui';
 
 export default function Thread() {
   const { rid } = useLocalSearchParams<{ rid: string }>();
@@ -21,9 +21,27 @@ export default function Thread() {
   const [pp, setPp] = useState('');
   const [pimgs, setPimgs] = useState<{ uri: string; name: string; type: string }[]>([]);
   const [files, setFiles] = useState<{ uri: string; name: string; type: string }[]>([]);
-  const q = useQuery({
-    queryKey: ['thread', vid, rid], queryFn: () => storeApi.bespokeMessages(vid, rid), refetchInterval: 15_000,
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
+  const refresh = useRef(() => {});
+  const phone = useAgoraCall({
+    side: 'maker', refresh: () => refresh.current(),
+    post: (action, callId) => storeApi.bespokeCall(vid, rid, action, callId),
+    // The vendor side routes by recipient id alone.
+    ring: { rid: '', recipientId: rid, from: 'The customer' },
   });
+  const q = useQuery({
+    queryKey: ['thread', vid, rid],
+    queryFn: async () => {
+      const at = phone.mark();
+      const r = await storeApi.bespokeMessages(vid, rid, !focused);
+      phone.sync(r.call ?? null, at);
+      return r;
+    },
+    // Faster while open or on a call, so an incoming call shows up quickly.
+    refetchInterval: focused || phone.call ? 5000 : 15_000,
+  });
+  refresh.current = () => { void q.refetch(); };
   const send = useMutation({
     mutationFn: () => storeApi.bespokeSend(vid, rid, text.trim(), files),
     onSuccess: () => {
@@ -67,14 +85,34 @@ export default function Thread() {
   const canSend = d.open && (text.trim().length > 0 || files.length > 0);
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: d.title || 'Bespoke chat' }} />
+      <Stack.Screen options={{
+        title: d.title || 'Bespoke chat',
+        headerRight: () => (d.open && !phone.call ? (
+          <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={12} accessibilityRole="button" testID="chat-call">
+            <Body style={{ color: colors.gold, fontWeight: '600' }}>Call</Body>
+          </Pressable>
+        ) : null),
+      }} />
+      <CallBar state={phone} name="the customer" />
       <FlashList
         data={d.messages}
+        // Redraws the "Call back" links when a call starts or ends.
+        extraData={`${d.open}|${phone.call?.id}|${phone.busy}`}
         keyExtractor={(m: any) => m.id}
         contentContainerStyle={{ padding: 16 }}
         ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
         renderItem={({ item }: { item: any }) => {
           const mine = item.sender === 'maker';
+          if (item.kind === 'call') return (
+            <View>
+              <Body muted style={{ textAlign: 'center' }}>{item.body}</Body>
+              {d.open && !phone.call && isUnanswered(item.body) ? (
+                <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={8} accessibilityRole="button" testID="chat-call-back">
+                  <Body style={{ color: colors.gold, fontWeight: '600', textAlign: 'center' }}>Call back</Body>
+                </Pressable>
+              ) : null}
+            </View>
+          );
           return (
             <View style={{
               alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', borderRadius: 12, padding: 10,

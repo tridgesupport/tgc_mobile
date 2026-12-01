@@ -17,7 +17,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.WAKE_LOCK"
       ]
     },
     "plugins": [
@@ -34,7 +38,6 @@
           "cameraPermission": "Take a photo to share with the customer."
         }
       ],
-      "expo-build-properties",
       [
         "expo-build-properties",
         {
@@ -42,7 +45,11 @@
             "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "expo-notifications",
+      "react-native-notify-kit",
+      "../../plugins/withCallLockScreen",
+      "../../plugins/withCallChannel"
     ],
     "experiments": {
       "typedRoutes": false

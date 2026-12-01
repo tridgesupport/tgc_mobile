@@ -14,7 +14,7 @@ export function useHampers(waiting: (all: HamperSummary[]) => boolean, enabled =
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
   return useQuery({
     queryKey: ['hampers', user?.email],
-    queryFn: hamperApi.list,
+    queryFn: () => hamperApi.list(),
     enabled: !!user && enabled && focused,
     staleTime: 0,
     refetchInterval: q => (focused && q.state.data && waiting(q.state.data) ? 4000 : false),
@@ -24,10 +24,10 @@ export function useHampers(waiting: (all: HamperSummary[]) => boolean, enabled =
 export const pictureProblem = (h: { error: string | null }) => (h.error && /used up/i.test(h.error) ? h.error : 'This picture could not be made.');
 
 /** One hamper: its picture (or why there is none yet), name and total. */
-export function HamperCard({ h }: { h: HamperSummary }) {
+export function HamperCard({ h, openable = h.status === 'ready' }: { h: HamperSummary; openable?: boolean }) {
   return (
-    <Pressable style={s.card} disabled={h.status !== 'ready'} onPress={() => router.push(`/ai-hamper/${h.id}`)} testID={`hamper-${h.status}-${h.id}`}>
-      {h.image ? <Image source={imgSource(h.image)} style={s.pic} contentFit="cover" /> : (
+    <Pressable style={s.card} disabled={!openable} onPress={() => router.push(`/ai-hamper/${h.id}`)} testID={`hamper-${h.status}-${h.id}`}>
+      {h.image ? <Image source={imgSource(h.image)} style={s.pic} contentFit="contain" /> : (
         <View style={[s.pic, s.wait]}>
           {h.status === 'generating' ? <ActivityIndicator color={colors.gold} /> : null}
           <Text style={s.muted}>{h.status === 'generating' ? 'Arranging your hamper…' : pictureProblem(h)}</Text>
@@ -35,7 +35,7 @@ export function HamperCard({ h }: { h: HamperSummary }) {
       )}
       <Text style={s.name}>{h.title}</Text>
       {h.totalInr ? <Text style={s.price}>{formatINR(h.totalInr)}</Text> : null}
-      {h.status === 'ready' ? <Text style={s.view}>View hamper →</Text> : null}
+      {openable ? <Text style={s.view}>View hamper →</Text> : null}
     </Pressable>
   );
 }
