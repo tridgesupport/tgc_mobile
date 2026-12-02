@@ -15,7 +15,7 @@ export default function Wishlist() {
   const items: Card[] = wish.items ?? found.flatMap(({ data }) => {
     if (!data) return [];
     const p = data.product;
-    return [{ slug: p.slug, name: p.name, brand: p.brand, price: p.price ?? null, priceVisible: p.priceVisible, soldOut: p.soldOut, image: p.assets[0] ?? null, path: data.path, isHamper: !!p.hamperItems?.length }];
+    return [{ id: p.id, slug: p.slug, name: p.name, brand: p.brand, price: p.price ?? null, priceVisible: p.priceVisible, soldOut: p.soldOut, minOrderQty: p.minOrderQty, image: p.assets[0] ?? null, path: data.path, isHamper: !!p.hamperItems?.length }];
   });
   if (wish.loading || found.some(q => q.isLoading)) return <View style={{ padding: PAD }}><Skeleton height={220} count={2} /></View>;
   if (wish.error) return <ErrorRetry message={wish.error.message} onRetry={wish.retry} />;

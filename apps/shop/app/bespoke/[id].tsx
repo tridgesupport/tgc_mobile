@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { colors, fonts, Badge, Button, Card, ErrorRetry, Skeleton } from '@tgc/ui';
 import { bespokeApi } from '../../src/api';
-import { BespokeGate, StatusBadge, budgetText, day, useFocused } from '../../src/Bespoke';
+import { BespokeGate, wantCall, StatusBadge, budgetText, day, useFocused } from '../../src/Bespoke';
 import { PAD } from '../../src/ui';
 
 export default function BespokeDetail() {
@@ -51,6 +51,10 @@ function Detail({ email }: { email: string }) {
           </View>
           <Button title="Chat" testID={`chat-${m.recipientId}`}
             onPress={() => router.push({ pathname: '/bespoke/chat', params: { id: r.id, recipient: m.recipientId, name: m.name } })} />
+          {r.status === 'in_chat' ? (
+            <Button title="Call" kind="ghost" testID={`call-${m.recipientId}`}
+              onPress={() => { wantCall(m.recipientId); router.push({ pathname: '/bespoke/chat', params: { id: r.id, recipient: m.recipientId, name: m.name } }); }} />
+          ) : null}
         </Card>
       ))}
       {r.canClose ? <Button title="Close this request" kind="ghost" loading={busy} onPress={confirm} testID="bespoke-cancel" /> : null}

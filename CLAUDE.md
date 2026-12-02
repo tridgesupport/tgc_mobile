@@ -17,6 +17,12 @@ Expo (Android only) app "TGC Store" for vendors and admins. npm workspaces: `app
 ## Checks
 `cd apps/store && npx tsc --noEmit && npx expo-doctor`
 
+## Calls on Android
+- Ringing: data-only push → `showRinging` (`packages/ui/src/call.tsx`) on channel `incoming_calls`, created in `MainApplication` by `plugins/withCallChannel.js` (system ringtone, ringer volume). notify-kit channels can't do this; to change the sound, use a new channel id.
+- Needs a dev/EAS build (not Expo Go), `google-services.json` with both package names as `android.googleServicesFile`, and the FCM V1 key uploaded to Expo per app. The service-account key never goes in the repo.
+- Lock screen: `modules/call-lock` (local Expo module, in each app's `expo.autolinking.nativeModulesDir`) shows only the call over the lock. `LockGuard` in both root layouts hides the rest, `CallScreen` releases the lock flags when the call ends, and `plugins/withCallLockScreen.js` sets them only for an active `incoming_calls` notification.
+- Play Store release: file the full-screen-intent "calling app" declaration (Android 14+).
+
 ## Known deviations
 - Full approve (assets, levels, auto levels) is in the app (`approve/[id]`).
 - Vendors can't set order status, only tracking fields (same as web).

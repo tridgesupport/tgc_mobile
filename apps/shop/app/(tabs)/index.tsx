@@ -6,8 +6,9 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, Button, Skeleton } from '@tgc/ui';
-import { catalogue, img } from '../../src/api';
+import { catalogue, img, LIVE } from '../../src/api';
 import { PAD, ProductTile } from '../../src/ui';
+import { BriefCard } from '../../src/BriefCard';
 
 export default function Home() {
   const featured = useQuery({ queryKey: ['featured'], queryFn: () => catalogue.list({ limit: 6 }) });
@@ -22,6 +23,8 @@ export default function Home() {
           <Text style={s.searchText}>Tell us who it's for…</Text>
         </Pressable>
         <Button title="Find a gift" onPress={() => router.push('/(tabs)/find')} style={{ marginTop: 12 }} />
+
+        {LIVE ? <BriefCard /> : null}
 
         <Text style={s.h2}>Shop by occasion</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

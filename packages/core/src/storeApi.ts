@@ -1,6 +1,8 @@
 import { request } from './http';
 import type {
-  AdminSummary, BespokeItem, Product, ProductPatch, QualityProduct, User, Vendor, VendorOrder, VendorSummary,
+  AdminSummary, BespokeCallView, BespokeItem, BrandPage, BrandPagePatch, BulkResult, BulkUpdates, IgKind, IgMedia, NewVideoProduct,
+  PdfImport, PdfImportProduct, PdfProductPatch, PdfSendResult, Product, ProductPatch, QualityProduct, User, Vendor, VendorOrder, VendorSummary,
+  VideoJob, VideoOptions,
 } from './types';
 
 export const PAGE = 25;
@@ -20,14 +22,22 @@ export const storeApi = {
 
   // vendor
   vendorSummary: (v: string) => request<VendorSummary>(`/api/vendors/${v}/summary`),
+  vendorCompleteness: (v: string) =>
+    request<{ complete: boolean; percent: number; next_step: number; missing: string[] }>(`/api/vendors/${v}/completeness`),
+  registerPushToken: (v: string, token: string, platform = '', app_version = '') =>
+    request(`/api/vendors/${v}/push-tokens`, { method: 'POST', body: { token, platform, app_version } }),
+  deletePushToken: (v: string, token: string) =>
+    request(`/api/vendors/${v}/push-tokens`, { method: 'DELETE', body: { token } }),
   vendor: (v: string) => request<Vendor>(`/api/vendors/${v}`),
-  patchVendor: (v: string, body: Partial<Vendor>) => request(`/api/vendors/${v}`, { method: 'PATCH', body }),
+  patchVendor: (v: string, body: Record<string, unknown>) => request(`/api/vendors/${v}`, { method: 'PATCH', body }),
   orders: (v: string, offset = 0) =>
     request<{ items: VendorOrder[] }>(`/api/vendors/${v}/orders?${qs({ limit: PAGE, offset })}`),
   patchOrder: (v: string, oid: string, body: { tracking_number?: string; tracking_url?: string; shipping_order_id?: string }) =>
     request(`/api/vendors/${v}/orders/${oid}`, { method: 'PATCH', body }),
-  catalogue: (v: string, offset = 0, search = '') =>
-    request<{ count: number; items: Product[] }>(`/api/vendors/${v}/catalogue?${qs({ limit: PAGE, offset, q: search })}`),
+  catalogue: (v: string, offset = 0, search = '', status: 'approved' | 'pending' | 'all' = 'approved') =>
+    request<{ count: number; items: Product[] }>(`/api/vendors/${v}/catalogue?${qs({ status, limit: PAGE, offset, q: search })}`),
+  bulkPatchProducts: (v: string, product_ids: string[], updates: BulkUpdates) =>
+    request<BulkResult>(`/api/vendors/${v}/products/bulk`, { method: 'PATCH', body: { product_ids, updates }, timeoutMs: 60000 }),
   patchProduct: (v: string, pid: string, body: ProductPatch) =>
     request(`/api/vendors/${v}/products/${pid}`, { method: 'PATCH', body }),
   qualityIssues: (v: string) =>
@@ -36,15 +46,20 @@ export const storeApi = {
     request(`/api/vendors/${v}/products/${pid}/quality-response`, { method: 'POST', body }),
   bespoke: (v: string) =>
     request<{ new: BespokeItem[]; conversations: BespokeItem[]; unread_total: number }>(`/api/vendors/${v}/bespoke`),
-  bespokeAccept: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${rid}/accept`, { method: 'POST', body: {} }),
-  bespokeDecline: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${rid}/decline`, { method: 'POST', body: {} }),
-  bespokeMessages: (v: string, rid: string) =>
-    request<{ messages: any[]; open: boolean; title: string; request_id: string }>(`/api/vendors/${v}/bespoke/${rid}/messages`),
+  bespokeAccept: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/accept`, { method: 'POST', body: {} }),
+  bespokeDecline: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/decline`, { method: 'POST', body: {} }),
+  /** `peek` reads without marking the thread read. */
+  bespokeMessages: (v: string, rid: string, peek = false) =>
+    request<{ messages: any[]; open: boolean; title: string; request_id: string; call: BespokeCallView | null }>(
+      `/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/messages${peek ? '?peek=true' : ''}`),
+  bespokeCall: (v: string, rid: string, action: 'start' | 'accept' | 'decline' | 'end', callId?: string) =>
+    request<{ call: BespokeCallView | null; agora?: { appId: string; channel: string; uid: number; token: string } | null }>(
+      `/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/call`, { method: 'POST', body: { action, callId } }),
   bespokeSend: (v: string, rid: string, body: string, files: { uri: string; name: string; type: string }[] = []) => {
     const form = new FormData();
     form.append('body', body);
     for (const f of files) form.append('files', { uri: f.uri, name: f.name, type: f.type } as any);
-    return request(`/api/vendors/${v}/bespoke/${rid}/messages`, { method: 'POST', form });
+    return request(`/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/messages`, { method: 'POST', form });
   },
 
   // ---- vendor: auth variants, registration, catalogue source, imports ----
@@ -85,7 +100,49 @@ export const storeApi = {
     form.append('file', file as any);
     return request<any>(`/api/vendors/${v}/pdf-imports${force ? '?force=true' : ''}`, { method: 'POST', form, timeoutMs: 120000 });
   },
-  vendorPdfImports: (v: string) => request<{ items: any[] }>(`/api/vendors/${v}/pdf-imports`),
+  vendorPdfImports: (v: string) => request<{ items: PdfImport[] }>(`/api/vendors/${v}/pdf-imports`),
+  vendorPdfImport: (v: string, id: number | string) =>
+    request<PdfImport & { products: PdfImportProduct[] }>(`/api/vendors/${v}/pdf-imports/${id}`),
+  retryPdfImport: (v: string, id: number | string) =>
+    request(`/api/vendors/${v}/pdf-imports/${id}/retry`, { method: 'POST', body: {} }),
+  patchPdfProduct: (v: string, id: number | string, key: string, body: PdfProductPatch) =>
+    request<PdfImportProduct>(`/api/vendors/${v}/pdf-imports/${id}/products/${encodeURIComponent(key)}`, { method: 'PATCH', body }),
+  uploadPdfImages: (v: string, id: number | string, files: FileRef[]) => {
+    const form = new FormData();
+    files.forEach((f) => form.append('files', f as any));
+    return request<{ urls: string[] }>(`/api/vendors/${v}/pdf-imports/${id}/images`, { method: 'POST', form, timeoutMs: 60000 });
+  },
+  sendPdfProducts: (v: string, id: number | string, keys?: string[]) =>
+    request<PdfSendResult>(`/api/vendors/${v}/pdf-imports/${id}/send`, { method: 'POST', body: { keys }, timeoutMs: 120000 }),
+
+  // ---- vendor: brand page, Instagram, video to products ----
+  brandPage: (v: string) => request<BrandPage>(`/api/vendors/${v}/brand-page`),
+  patchBrandPage: (v: string, body: BrandPagePatch) => request(`/api/vendors/${v}/brand-page`, { method: 'PATCH', body }),
+  instagramConnectUrl: (v: string) => request<{ auth_url: string }>(`/api/vendors/${v}/instagram/connect-url`),
+  instagramSync: (v: string, body: { include_posts: boolean; include_reels: boolean; include_stories: boolean; limit: number }) =>
+    request<{ synced_posts: number; synced_reels: number; synced_stories: number; source?: string }>(
+      `/api/vendors/${v}/instagram/sync`, { method: 'POST', body, timeoutMs: 180000 }),
+  instagramMedia: (v: string, kind: IgKind = 'all') =>
+    request<{ items: IgMedia[] }>(`/api/vendors/${v}/instagram/media?${qs({ kind, limit: 100 })}`),
+  instagramToProducts: (v: string, body: { media_ids: number[]; ai_extract: boolean }) =>
+    request<{ created_count: number; errors?: { media_id: number; error: string }[]; ai_note?: string | null }>(
+      `/api/vendors/${v}/instagram/to-products`, { method: 'POST', body, timeoutMs: 180000 }),
+  videoJobs: (v: string) => request<{ items: VideoJob[] }>(`/api/vendors/${v}/video-to-images`),
+  videoJob: (v: string, job: string) => request<VideoJob>(`/api/vendors/${v}/video-to-images/${job}`),
+  startVideoUpload: (v: string, file: FileRef, o: VideoOptions) => {
+    const form = new FormData();
+    form.append('file', file as any);
+    if (o.start_sec !== undefined) form.append('start_sec', String(o.start_sec));
+    if (o.end_sec !== undefined) form.append('end_sec', String(o.end_sec));
+    return request<{ job_id: string }>(`/api/vendors/${v}/video-to-images`, { method: 'POST', form, timeoutMs: 600000 });
+  },
+  startVideoFromLink: (v: string, video_url: string, o: VideoOptions) =>
+    request<{ job_id: string }>(`/api/vendors/${v}/video-to-images`, { method: 'POST', body: { video_url, ...o }, timeoutMs: 180000 }),
+  startVideoFromInstagram: (v: string, instagram_media_id: number, o: VideoOptions) =>
+    request<{ job_id: string }>(`/api/vendors/${v}/video-to-images`, { method: 'POST', body: { instagram_media_id, ...o }, timeoutMs: 180000 }),
+  videoCreateProducts: (v: string, job: string, products: NewVideoProduct[]) =>
+    request<{ created_count: number }>(`/api/vendors/${v}/video-to-images/${job}/create-products`,
+      { method: 'POST', body: { products }, timeoutMs: 180000 }),
   bespokeUpload: (v: string, rid: string, files: FileRef[]) => {
     const form = new FormData();
     files.forEach((f) => form.append('files', f as any));
@@ -167,6 +224,8 @@ export const storeApi = {
     request<any>(`/api/admin/pdf-imports/${id}/decision`, { method: 'POST', body }),
   pdfSavePage: (id: number | string, page: number, products: any[]) =>
     request<any>(`/api/admin/pdf-imports/${id}/pages/${page}/products`, { method: 'PUT', body: { products } }),
+  pdfProcessNow: (id: number | string) =>
+    request<{ ok: boolean; worker_running: boolean }>(`/api/admin/pdf-imports/${id}/process-now`, { method: 'POST', body: {} }),
   pdfRerun: (id: number | string) => request<any>(`/api/admin/pdf-imports/${id}/rerun`, { method: 'POST', body: {} }),
 
   // ---- admin: more ----

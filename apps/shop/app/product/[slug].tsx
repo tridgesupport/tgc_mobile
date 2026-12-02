@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, Button, Skeleton, ErrorRetry, formatINR } from '@tgc/ui';
-import { catalogue, img } from '../../src/api';
+import { catalogue, imgSource } from '../../src/api';
 import { PAD, ProductTile } from '../../src/ui';
-import { MAX_QTY, lineKey, useCart, useWishlist } from '../../src/session';
+import { MAX_QTY, lineKey, maxQtyFor, useCart, useWishlist } from '../../src/session';
 
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -30,10 +30,18 @@ export default function ProductScreen() {
   const variantId = (v ?? p.variants.find(x => x.availableForSale) ?? p.variants[0])?.id ?? '';
   const key = lineKey(p.slug, variantId);
   const inCart = cart.lines.find(l => l.key === key)?.qty ?? 0;
+  const moq = Math.max(1, p.minOrderQty || 1);
+  const maxQty = maxQtyFor(moq);
   const unavailable = p.soldOut || (v ? !v.availableForSale : false);
   const enquire = p.enquireOnly || !p.priceVisible || !price;
   const liked = wish.has(p.slug);
-  const card = { slug: p.slug, name: p.name, brand: p.brand, price: price ?? null, image: p.assets[0] ?? null, priceVisible: true, soldOut: false, path: data.path, isHamper: !!p.hamperItems?.length };
+  const card = { slug: p.slug, name: p.name, brand: p.brand, price: price ?? null, minOrderQty: moq, image: p.assets[0] ?? null, priceVisible: true, soldOut: false, path: data.path, isHamper: !!p.hamperItems?.length };
+  const deliveryCopy = p.deliveryDays
+    ? `Dispatched by the maker in ${p.deliveryDays} business day${p.deliveryDays === 1 ? '' : 's'}.`
+    : 'Dispatched by the maker upon order confirmation.';
+  const returnsCopy = p.returnable
+    ? (p.returnDays ? `${p.returnDays}-day returns accepted on standard orders.` : 'Returns accepted on standard orders.')
+    : 'Non-returnable (made to order / final sale).';
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ headerRight: () => (
@@ -41,12 +49,17 @@ export default function ProductScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <FlatList data={images} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(a, i) => a.url + i}
           onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-          renderItem={({ item }) => <Image source={{ uri: img(item.url)! }} style={{ width, height: width * 1.2, backgroundColor: colors.sand }} contentFit="cover" />} />
+          renderItem={({ item }) => <Image source={imgSource(item.url)} style={{ width, height: width * 1.2, backgroundColor: colors.sand }} contentFit="contain" />} />
         {images.length > 1 ? <View style={s.dots}>{images.map((_, i) => <View key={i} style={[s.dot, i === page && { backgroundColor: colors.ink }]} />)}</View> : null}
         <View style={{ padding: PAD }}>
           <Text style={s.brand}>{p.brand}</Text>
           <Text style={s.name} testID="product-name">{p.name}</Text>
           <Text style={s.price}>{!enquire && price ? formatINR(price) : 'Price on request'}</Text>
+          {moq > 1 ? (
+            <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.card }}>
+              <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12, color: colors.ink }} testID="product-moq">Minimum order: {moq} units</Text>
+            </View>
+          ) : null}
           {variants.length ? (
             <View style={{ marginTop: 16 }}>
               <Text style={s.h}>Option</Text>
@@ -67,8 +80,9 @@ export default function ProductScreen() {
             </View>
           ) : null}
           {about ? <><Text style={[s.h, { marginTop: 20 }]}>About</Text><Text style={s.body}>{about}</Text></> : null}
-          <Text style={[s.h, { marginTop: 20 }]}>Delivery</Text>
-          <Text style={s.body}>Dispatched by the maker in 2–5 days. Free delivery above ₹3,000.</Text>
+          <Text style={[s.h, { marginTop: 20 }]}>Delivery &amp; Returns</Text>
+          <Text style={s.body} testID="product-delivery">{deliveryCopy}</Text>
+          <Text style={[s.body, { marginTop: 4, color: colors.muted }]} testID="product-returns">{returnsCopy}</Text>
         </View>
         {p.related?.length ? (
           <View style={{ paddingHorizontal: PAD }}>
@@ -81,10 +95,17 @@ export default function ProductScreen() {
       </ScrollView>
       <View style={s.bar}>
         {!enquire && !unavailable ? (
-          <Button title={inCart >= MAX_QTY ? `Max ${MAX_QTY} in cart` : inCart ? `Add another (${inCart} in cart)` : 'Add to cart'}
-            disabled={inCart >= MAX_QTY} onPress={() => cart.add(card, 1, { variant: vLabel, variantId, price: price ?? undefined })} />
+          <Button
+            title={inCart >= maxQty ? `Max ${maxQty} in cart` : inCart ? `Add another (${inCart} in cart)` : (moq > 1 ? `Add ${moq} to cart (MOQ)` : 'Add to cart')}
+            disabled={inCart >= maxQty}
+            onPress={() => cart.add(card, inCart ? 1 : moq, { variant: vLabel, variantId, price: price ?? undefined, minOrderQty: moq })}
+          />
         ) : unavailable ? <Button title="Sold out" kind="ghost" disabled onPress={() => {}} />
-          : <Button title="Enquire with the maker" kind="ghost" onPress={() => router.push({ pathname: '/bespoke/new', params: { product: p.name } })} />}
+          : <Button
+              title={p.acceptsCustomerQueries ? 'Enquire with the maker' : 'Enquire with TGC Concierge'}
+              kind="ghost"
+              onPress={() => router.push({ pathname: '/enquire', params: { slug: p.slug, name: p.name, moq: String(moq) } })}
+            />}
         {inCart ? <Button title="View cart" kind="ghost" onPress={() => router.push('/(tabs)/cart')} style={{ marginTop: 8 }} /> : null}
       </View>
     </View>

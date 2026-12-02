@@ -80,7 +80,7 @@ export function ErrorRetry({ message, onRetry }: { message?: string; onRetry: ()
 export function ProductImage({ uri, size = 56 }: { uri?: string | null; size?: number }) {
   return (
     <Image
-      source={uri ? { uri } : undefined} cachePolicy="disk" contentFit="cover" transition={150}
+      source={uri ? { uri } : undefined} cachePolicy="disk" contentFit="contain" transition={150}
       style={{ width: size, height: size, borderRadius: 6, backgroundColor: colors.sand }}
     />
   );

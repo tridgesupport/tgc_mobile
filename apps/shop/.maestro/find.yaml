@@ -1,13 +1,31 @@
 appId: shop.thegiftcollective.app
 ---
+# Needs the app signed in first (login.yaml) and EXPO_PUBLIC_SHOP_API=live.
 - tapOn: "Find"
 - tapOn:
     id: "find-input"
-- inputText: "gift for my dad who loves coffee"
+- inputText: "gift hamper for my dad who loves coffee"
 - hideKeyboard
 - takeScreenshot: 20-find-input
 - tapOn: "Find gifts"
+# A short brief can be met with one follow-up question first.
+- runFlow:
+    when:
+      visible: "Skip"
+    commands:
+      - tapOn: "Skip"
 - extendedWaitUntil:
-    visible: "Our suggestions"
+    visible:
+      id: "find-matched"
     timeout: 40000
 - takeScreenshot: 21-find-results
+- scrollUntilVisible:
+    element:
+      id: "find-ready-made"
+    timeout: 20000
+- takeScreenshot: 22-find-ready-made
+- scrollUntilVisible:
+    element:
+      id: "hamper-ready-.*"
+    timeout: 60000
+- takeScreenshot: 23-find-ai-hamper

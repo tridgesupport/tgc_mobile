@@ -82,7 +82,7 @@ function Pdf() {
   const header = (
     <View>
       <Segmented value={st || 'all'} onChange={(v) => setSt(v === 'all' ? '' : v)}
-        options={['all', 'review', 'processing', 'done', 'failed'].map((s) => ({ value: s, label: s }))} />
+        options={['all', 'needs_review', 'processing', 'done', 'failed'].map((s) => ({ value: s, label: s.replace('needs_', '') }))} />
       {(b.data?.items ?? []).length > 0 && (
         <Card style={{ marginHorizontal: 16, marginBottom: 8 }}>
           <Body style={{ fontWeight: '600' }}>Reader backlog</Body>
@@ -100,7 +100,7 @@ function Pdf() {
         <Card style={{ marginHorizontal: 16, marginBottom: 10 }} onPress={() => router.push({ pathname: '/pdf/[id]', params: { id: String(item.id) } })}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body style={{ fontWeight: '600', flex: 1 }} numberOfLines={1}>{item.filename || item.file_name || `Import ${item.id}`}</Body>
-            <Badge text={item.status} tone={item.status === 'review' ? 'warn' : 'neutral'} />
+            <Badge text={item.status.replace('_', ' ')} tone={item.status === 'needs_review' ? 'warn' : 'neutral'} />
           </Row>
           <Body muted>{item.brand_name || item.vendor_id} · {item.pages_done ?? '?'}/{item.pages_total ?? item.page_count ?? '?'} pages</Body>
         </Card>

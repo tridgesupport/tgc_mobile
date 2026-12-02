@@ -1,4 +1,4 @@
-import type { Card, ListQuery, Product, User } from '../api';
+import type { Card, ListQuery, OtpReply, Product, User } from '../api';
 import { PRODUCTS, buildTree, byId, listProducts, toCard, type MockProduct } from './catalogue';
 
 /** In-memory "server" used when EXPO_PUBLIC_SHOP_API is not 'live'. */
@@ -42,6 +42,28 @@ export const authApi = {
   me: () => Promise.reject(new MockError('Not signed in', 401)),
   logout: () => wait({ ok: true as const }, 50),
   forgot: (_e: string) => wait({ ok: true as const }),
+  reset: async (email: string, _token: string, password: string) => {
+    if (password.length < 8) throw new MockError('Password must be at least 8 characters.');
+    const a = accounts.get(email.toLowerCase());
+    if (a) a.password = password;
+    return wait({ ok: true as const });
+  },
+  otpSend: (_phone: string) => wait({ ok: true as const }),
+  otpVerify: async (phone: string, otp: string, token?: string, email?: string): Promise<OtpReply> => {
+    if (!token && otp !== '123456') throw new MockError('That code is not right. (Demo code: 123456)');
+    if (!email) return wait({ needsEmail: true, token: 'mock-otp' });
+    const user = { id: `u${n++}`, email, name: email.split('@')[0], phone };
+    return wait({ token: `mock-${user.id}`, user });
+  },
+  magicSend: (_email: string) => wait({ ok: true as const }),
+  magicVerify: (email: string, _token: string) => {
+    const user = accounts.get(email.toLowerCase())?.user ?? { id: `u${n++}`, email, name: email.split('@')[0], phone: null };
+    return wait({ token: `mock-${user.id}`, user });
+  },
+};
+
+export const inquiryApi = {
+  send: (_draft: unknown) => wait({ ok: true as const, routedToMaker: false }),
 };
 
 // ---- find a gift (rule-based) ----

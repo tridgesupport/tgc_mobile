@@ -25,6 +25,11 @@ export function BespokeGate({ children }: { children: (email: string) => React.R
   );
 }
 
+// "Call" on the request screen rings once the chat opens. Held in memory, so a link can't start a call.
+let callWanted = '';
+export const wantCall = (recipient: string) => { callWanted = recipient; };
+export const takeCall = (recipient: string) => { const wanted = callWanted === recipient; if (wanted) callWanted = ''; return wanted; };
+
 export const day = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
 
 export function budgetText(r: BespokeRequest) {

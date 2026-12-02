@@ -16,6 +16,11 @@ export default function PdfImport() {
     mutationFn: (b: { decision: string; pages?: number[]; code?: string }) => storeApi.pdfDecision(id, b), onSuccess: refresh, onError: err('Could not save decision'),
   });
   const rerun = useMutation({ mutationFn: () => storeApi.pdfRerun(id), onSuccess: () => { Alert.alert('Re-run requested'); refresh(); }, onError: err('Could not re-run') });
+  const now = useMutation({
+    mutationFn: () => storeApi.pdfProcessNow(id),
+    onSuccess: (r) => { Alert.alert(r.worker_running ? 'Processing now' : 'Queued', r.worker_running ? undefined : 'The worker is not running on this server, so it will be processed when it starts.'); refresh(); },
+    onError: err('Could not process now'),
+  });
   const save = useMutation({
     mutationFn: () => storeApi.pdfSavePage(id, edit!.page, edit!.products),
     onSuccess: () => { setEdit(null); refresh(); }, onError: err('Could not save page'),
@@ -41,6 +46,7 @@ export default function PdfImport() {
         </Card>
       ))}
       <ActionButton title="Re-run import" kind="ghost" loading={rerun.isPending} onPress={() => rerun.mutate()} />
+      <ActionButton testID="pdf.process_now" title="Process now" kind="ghost" loading={now.isPending} disabled={imp.status === 'processing'} onPress={() => now.mutate()} />
     </View>
   );
   return (

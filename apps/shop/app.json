@@ -15,7 +15,14 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.WAKE_LOCK"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -31,10 +38,25 @@
             "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "expo-notifications",
+      "react-native-notify-kit",
+      "../../plugins/withCallLockScreen",
+      "../../plugins/withCallChannel"
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a8cc1fe9-7f49-4393-8861-e4995a4ec861"
+      }
+    },
+    "owner": "viraj28"
   }
 }

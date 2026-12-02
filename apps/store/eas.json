@@ -2,8 +2,21 @@
   "cli": { "version": ">= 16.0.0" },
   "build": {
     "development": { "developmentClient": true, "distribution": "internal", "android": { "buildType": "apk" } },
-    "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
-    "production": { "autoIncrement": true }
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_STORE_API_URL": "https://thegiftcollective.store",
+        "EXPO_PUBLIC_PORTAL_URL": "https://thegiftcollective.store"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_STORE_API_URL": "https://thegiftcollective.store",
+        "EXPO_PUBLIC_PORTAL_URL": "https://thegiftcollective.store"
+      }
+    }
   },
   "submit": { "production": {} }
 }
