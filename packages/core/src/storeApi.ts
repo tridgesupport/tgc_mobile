@@ -163,9 +163,6 @@ export const storeApi = {
   vendorDetails: (v: string) => request<any>(`/api/admin/vendors/${v}/details`),
   adminBespoke: () => request<{ requests: any[] }>('/api/admin/bespoke'),
   adminBespokeResend: (rid: string) => request(`/api/admin/bespoke/${rid}/resend`, { method: 'POST', body: {} }),
-  hamperIdeas: (status = 'draft') => request<{ ideas: any[] }>(`/api/admin/ai/hamper-ideas?${qs({ status })}`),
-  hamperDecision: (id: string | number, status: 'approved' | 'rejected' | 'draft') =>
-    request(`/api/admin/ai/hamper-ideas/${id}/decision`, { method: 'POST', body: { status } }),
 
   // ---- admin: approvals, quality, taxonomy ----
   approvePending: (pid: string, body: Record<string, unknown>) =>

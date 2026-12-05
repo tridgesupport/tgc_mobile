@@ -13,7 +13,7 @@ const WAIT_MS = 3 * 60_000;
 export default function Results() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  if (!LIVE) return <EmptyState text="Briefs need the live shop. This is a demo build." />;
+  if (!LIVE) return <EmptyState text="Briefs need the live shop. This is a demo build." action={{ label: 'Back to Home', onPress: () => router.navigate('/(tabs)'), testID: 'demo-home' }} />;
   if (!user) return <SignInPrompt text="Sign in to see your gift." />;
   return <Waiting id={id} userId={user.id} />;
 }

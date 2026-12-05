@@ -10,7 +10,6 @@ const TOKEN_KEY = 'tgc_push_token';
 
 /** Tells the server this phone can ring. Calls still work while the chat is open if this fails. */
 export async function registerPush() {
-  if (Platform.OS !== 'android') return;
   try {
     await ensurePushPermission();
     const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;

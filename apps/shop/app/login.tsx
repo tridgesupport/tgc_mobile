@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View, StyleSheet, Pressable } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { colors, fonts, Button, Input, Body, Segmented } from '@tgc/ui';
 import { authApi, User } from '../src/api';
 import { parseLink } from '../src/links';
@@ -14,8 +14,11 @@ const METHODS: { value: Method; label: string }[] = [
   { value: 'link', label: 'Email link' },
 ];
 const RESEND_SECONDS = 30;
+/** Screens a sign-in may continue to (from `?next=`), e.g. the cart's "Sign in to checkout". */
+const NEXT_ALLOWED = new Set(['/checkout']);
 
 export default function Login() {
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const { signIn } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [method, setMethod] = useState<Method>('password');
@@ -44,7 +47,12 @@ export default function Login() {
     setBusy(true); setError(''); setInfo('');
     try { await fn(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
-  const done = async (r: { token: string; user: User }) => { await signIn(r.token, r.user); router.back(); };
+  const done = async (r: { token: string; user: User }) => {
+    await signIn(r.token, r.user);
+    router.back();
+    // Only known in-app screens: never follow an arbitrary link after sign-in.
+    if (next && NEXT_ALLOWED.has(next)) router.push(next as never);
+  };
 
   const submit = () => run(async () =>
     done(mode === 'login' ? await authApi.login(email.trim(), password) : await authApi.register(name.trim(), email.trim(), password)));

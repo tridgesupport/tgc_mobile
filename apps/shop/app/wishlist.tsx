@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useQueries } from '@tanstack/react-query';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { EmptyState, ErrorRetry, Skeleton } from '@tgc/ui';
 import { PAD, ProductTile } from '../src/ui';
 import { useWishlist } from '../src/session';
@@ -22,7 +22,7 @@ export default function Wishlist() {
   if (!items.length) {
     const failed = found.find(q => q.error);
     if (failed) return <ErrorRetry message={(failed.error as Error).message} onRetry={() => found.forEach(q => q.refetch())} />;
-    return <EmptyState text="Tap the heart on a gift to save it here." />;
+    return <EmptyState text="Tap the heart on a gift to save it here." action={{ label: 'Browse the shop', onPress: () => router.navigate('/(tabs)/shop'), testID: 'wish-empty-shop' }} />;
   }
   return (
     <ScrollView contentContainerStyle={{ padding: PAD }}>

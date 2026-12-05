@@ -11,7 +11,7 @@ function DemoOrders() {
   const { orders } = useData();
   return (
     <FlatList data={orders} keyExtractor={o => o.id} contentContainerStyle={{ padding: PAD, gap: 12 }}
-      ListEmptyComponent={<EmptyState text="No orders yet." />}
+      ListEmptyComponent={<EmptyState text="No orders yet. Gifts you buy will show here with their delivery status." action={{ label: 'Browse the shop', onPress: () => router.navigate('/(tabs)/shop'), testID: 'orders-empty-shop' }} />}
       renderItem={({ item: o }) => (
         <Pressable style={s.card} onPress={() => router.push(`/order/${o.id}`)} testID={`order-${o.id}`}>
           <View style={s.row}><Text style={s.id}>{o.id}</Text><Badge text={o.status} tone={o.status === 'cancelled' ? 'danger' : o.status === 'delivered' ? 'ok' : 'neutral'} /></View>

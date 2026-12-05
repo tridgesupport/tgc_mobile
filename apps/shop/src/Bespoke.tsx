@@ -20,7 +20,8 @@ export function BespokeGate({ children }: { children: (email: string) => React.R
   return (
     <View style={{ padding: PAD, gap: 12 }}>
       <Text style={s.muted}>{LIVE ? 'Sign in to ask our makers for something made just for you.' : 'Bespoke requests need the live app.'}</Text>
-      {LIVE ? <Button title="Sign in" onPress={() => router.push('/login')} testID="bespoke-signin" /> : null}
+      {LIVE ? <Button title="Sign in" onPress={() => router.push('/login')} testID="bespoke-signin" />
+        : <Button title="Back to Home" kind="ghost" onPress={() => router.navigate('/(tabs)')} testID="demo-home" />}
     </View>
   );
 }

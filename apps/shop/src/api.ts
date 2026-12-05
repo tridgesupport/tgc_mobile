@@ -16,7 +16,7 @@ export async function setToken(t: string | null) {
 /** `body` is the server's error reply, for callers that branch on it (checkout's 409s). */
 export class ApiError extends Error { constructor(message: string, public status: number, public body?: { error?: string; problems?: string[]; errors?: string[] }) { super(message); } }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   // A form sets its own Content-Type (with the boundary).
   const form = init.body instanceof FormData;
   let res: Response;
@@ -25,8 +25,13 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
       headers: { ...(form ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: init.body === undefined ? undefined : form ? (init.body as FormData) : JSON.stringify(init.body),
+      signal: init.signal,
     });
-  } catch { throw new ApiError("Can't reach the server. Check your connection.", 0); }
+  } catch (e) {
+    // A cancelled request stays an AbortError so the caller can tell it from a network failure.
+    if (init.signal?.aborted) throw e;
+    throw new ApiError("Can't reach the server. Check your connection.", 0);
+  }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError((data && typeof data.error === 'string' && data.error) || 'Something went wrong.', res.status, data ?? undefined);
   return data as T;
@@ -261,7 +266,7 @@ export type Order = {
   desiredDelivery: string; deliveryAddress: string; deliveryAddressJson?: DeliveryAddress; notes: string; status: OrderStatus;
   giftingType?: 'standard' | 'address-free'; recipientEmail?: string; recipientPhone?: string; giftMessage?: string;
   trackingNumber?: string; trackingUrl?: string;
-  /** Sent to the buyer of an address-free gift; the shared link needs it. */
+  /** Sent to the buyer of an address-free gift: the share link needs it. */
   giftCode?: string;
 };
 export const ordersApi = {

@@ -18,7 +18,6 @@ const TOKEN_KEY = 'tgc_push_token';
 
 /** Calls still work while the chat is open if this fails. */
 async function registerPush(vendor: string) {
-  if (Platform.OS !== 'android') return;
   try {
     await cacheCallVendor(vendor);
     await ensurePushPermission();
@@ -49,7 +48,7 @@ export function useCalls(vendor: string | null) {
 
   // Opens the chat when a missed call is tapped, including a tap that started the app.
   useEffect(() => {
-    if (!vendor || Platform.OS !== 'android') return;
+    if (!vendor) return;
     const open = (r: Notifications.NotificationResponse) => {
       const call = readCallData(r.notification.request.content.data);
       if (call?.type !== 'call_missed') return;

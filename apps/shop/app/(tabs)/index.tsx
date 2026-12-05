@@ -13,22 +13,31 @@ import { BriefCard } from '../../src/BriefCard';
 export default function Home() {
   const featured = useQuery({ queryKey: ['featured'], queryFn: () => catalogue.list({ limit: 6 }) });
   const tree = useQuery({ queryKey: ['tree'], queryFn: catalogue.tree });
+  // Only call these occasions when the catalogue really has an occasion root; otherwise they are categories.
+  const occasionRoot = tree.data?.find(r => /occasion/i.test(r.name));
+  const pills = (occasionRoot ? occasionRoot.children : (tree.data ?? []).flatMap(r => r.children)).slice(0, 12);
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: PAD, paddingBottom: 40 }}>
         <Text style={s.brand}>THE GIFT COLLECTIVE</Text>
         <Text style={s.hero}>Give something that feels made for them</Text>
-        <Pressable style={s.search} onPress={() => router.push('/(tabs)/find')} testID="home-find">
-          <Ionicons name="sparkles-outline" size={18} color={colors.gold} />
-          <Text style={s.searchText}>Tell us who it's for…</Text>
-        </Pressable>
+        <Text style={s.caption}>GIFT FINDER</Text>
+        <View style={s.search}>
+          <Pressable style={s.searchMain} onPress={() => router.push('/(tabs)/find')} testID="home-find">
+            <Ionicons name="sparkles-outline" size={18} color={colors.gold} />
+            <Text style={s.searchText}>Describe who it's for, and we'll suggest gifts</Text>
+          </Pressable>
+          <Pressable onPress={() => router.navigate({ pathname: '/(tabs)/shop', params: { focus: '1' } })} hitSlop={10} testID="home-search" accessibilityLabel="Search the shop by name">
+            <Ionicons name="search-outline" size={20} color={colors.ink} />
+          </Pressable>
+        </View>
         <Button title="Find a gift" onPress={() => router.push('/(tabs)/find')} style={{ marginTop: 12 }} />
 
         {LIVE ? <BriefCard /> : null}
 
-        <Text style={s.h2}>Shop by occasion</Text>
+        <Text style={s.h2}>{occasionRoot ? 'Shop by occasion' : 'Shop by category'}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {(tree.data ?? []).flatMap(r => r.children).slice(0, 12).map(n => (
+          {pills.map(n => (
             <Pressable key={n.id} style={s.pill} onPress={() => router.push(`/collection/${n.path}`)}><Text style={s.pillText}>{n.name}</Text></Pressable>
           ))}
         </ScrollView>
@@ -45,7 +54,7 @@ export default function Home() {
         </Pressable>
         <Pressable style={s.card} onPress={() => router.push('/bespoke')} testID="home-bespoke">
           <Text style={s.cardTitle}>Something truly one of a kind?</Text>
-          <Text style={s.cardBody}>Ask our makers for a bespoke piece, made just for them.</Text>
+          <Text style={s.cardBody}>Bespoke: describe it and our makers reply with ideas and a quote.</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -55,8 +64,10 @@ export default function Home() {
 const s = StyleSheet.create({
   brand: { fontFamily: fonts.sansMedium, fontSize: 12, letterSpacing: 2, color: colors.gold },
   hero: { fontFamily: fonts.serif, fontSize: 36, lineHeight: 40, color: colors.ink, marginTop: 8 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20, padding: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4 },
-  searchText: { fontFamily: fonts.sans, color: colors.muted, fontSize: 15 },
+  caption: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 1.5, color: colors.gold, marginTop: 20, marginBottom: 6 },
+  searchMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4 },
+  searchText: { flex: 1, fontFamily: fonts.sans, color: colors.muted, fontSize: 15 },
   h2: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginTop: 28, marginBottom: 12 },
   pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.sand },
   pillText: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink },

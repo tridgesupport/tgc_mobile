@@ -128,7 +128,14 @@ function Editor({ data }: { data: DraftDetails }) {
       {remaining != null ? <Text style={s.muted}>{remaining < 0 ? `${rupees(-remaining)} over your budget` : `${rupees(remaining)} left of ${rupees(draft.budgetPaise!)}`}</Text> : null}
       {error ? <Text style={s.error}>{error}</Text> : null}
       <Button title="Review hamper" loading={busy} onPress={openReview} style={{ marginTop: 16 }} testID="builder-review" />
-      <Button title="Would you like help? Ask our makers" kind="ghost" onPress={() => router.push('/bespoke/new')} style={{ marginTop: 10 }} />
+      <Button title="Would you like help? Ask our makers" kind="ghost" onPress={() => router.push({
+        pathname: '/bespoke/new',
+        params: {
+          title: draft.title || 'A hamper made for them',
+          brief: ['I am building a hamper and would like help.', ...Object.values(slots).flatMap(id => (id && chosen[id] ? [chosen[id].name] : []))].join('\n'),
+          budgetMax: draft.budgetPaise ? String(Math.round(draft.budgetPaise / 100)) : '',
+        },
+      })} style={{ marginTop: 10 }} testID="builder-ask-maker" />
       {picking ? <Picker role={picking} max={remaining != null ? remaining + priceOf(picking) : null} onPick={p => pick(picking, p)} onClose={() => setPicking(null)} /> : null}
     </ScrollView>
   );

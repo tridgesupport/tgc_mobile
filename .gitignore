@@ -9,3 +9,10 @@ tgc-notification-*.json
 
 # Local native module build output
 modules/*/android/build/
+
+# Release signing (never commit keys or Firebase config)
+*.jks
+*.pem
+*.p12
+google-services.json
+release/

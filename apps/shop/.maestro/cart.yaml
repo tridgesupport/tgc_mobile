@@ -1,7 +1,21 @@
 appId: shop.thegiftcollective.app
 ---
+# First run shows the welcome tour over Home: skip it when it is there.
+- extendedWaitUntil:
+    visible: "(Skip|Account)"
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: "welcome-skip"
+    commands:
+      - tapOn:
+          id: "welcome-skip"
 - tapOn: "Home"
-- tapOn: "Flame candle"
+# Featured items change with live data: open the first featured tile.
+- tapOn:
+    id: "tile-.*"
+    index: 0
 - takeScreenshot: 30-product-priced
 - tapOn: "Add to cart"
 - tapOn: "View cart"

@@ -25,7 +25,7 @@ function Requests({ email }: { email: string }) {
           <Text style={s.muted}>{[budgetText(r), r.neededBy ? `Needed by ${day(r.neededBy)}` : null].filter(Boolean).join(' · ') || `Sent ${day(r.createdAt)}`}</Text>
           <StatusBadge r={r} />
         </Card>
-      )) : <EmptyState text="No requests yet." />)
+      )) : <EmptyState text="No requests yet. Describe what you have in mind and makers who take it will chat with you here." action={{ label: 'Find a gift instead', onPress: () => router.navigate('/(tabs)/find'), testID: 'bespoke-empty-find' }} />)
         : list.error ? <ErrorRetry message={(list.error as Error).message} onRetry={() => list.refetch()} />
         : <Skeleton height={90} count={3} />}
     </ScrollView>

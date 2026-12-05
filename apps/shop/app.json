@@ -7,8 +7,26 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "shop.thegiftcollective.app",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Used for audio calls with your maker",
+        "UIBackgroundModes": [
+          "audio",
+          "remote-notification"
+        ]
+      },
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
+      }
+    },
     "android": {
       "package": "shop.thegiftcollective.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#F7F3EE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -42,7 +60,8 @@
       "expo-notifications",
       "react-native-notify-kit",
       "../../plugins/withCallLockScreen",
-      "../../plugins/withCallChannel"
+      "../../plugins/withCallChannel",
+      "../../plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": false

@@ -55,7 +55,7 @@ function List({ rows, refreshing, onRefresh }: { rows: Row[]; refreshing?: boole
   return (
     <FlatList data={rows} keyExtractor={n => n.id} contentContainerStyle={{ padding: PAD, gap: 10 }}
       refreshing={refreshing} onRefresh={onRefresh}
-      ListEmptyComponent={<EmptyState text="Nothing new." />}
+      ListEmptyComponent={<EmptyState text="Nothing new. Order, gift and maker updates will appear here." action={{ label: 'Back to Home', onPress: () => router.navigate('/(tabs)'), testID: 'notices-empty-home' }} />}
       renderItem={({ item: n }) => (
         <Pressable style={[s.card, n.unread && { borderColor: colors.gold }]} onPress={() => n.href && router.push(n.href as never)} testID={`notice-${n.id}`}>
           <Text style={s.t}>{n.title}</Text>

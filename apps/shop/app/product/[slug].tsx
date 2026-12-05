@@ -35,6 +35,7 @@ export default function ProductScreen() {
   const unavailable = p.soldOut || (v ? !v.availableForSale : false);
   const enquire = p.enquireOnly || !p.priceVisible || !price;
   const liked = wish.has(p.slug);
+  const cartCount = cart.count;
   const card = { slug: p.slug, name: p.name, brand: p.brand, price: price ?? null, minOrderQty: moq, image: p.assets[0] ?? null, priceVisible: true, soldOut: false, path: data.path, isHamper: !!p.hamperItems?.length };
   const deliveryCopy = p.deliveryDays
     ? `Dispatched by the maker in ${p.deliveryDays} business day${p.deliveryDays === 1 ? '' : 's'}.`
@@ -44,8 +45,14 @@ export default function ProductScreen() {
     : 'Non-returnable (made to order / final sale).';
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ headerRight: () => (
-        <Pressable onPress={() => wish.toggle(p.slug, card)} hitSlop={10} testID="product-wish"><Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.danger : colors.ink} /></Pressable>) }} />
+      <Stack.Screen options={{ title: p.name, headerRight: () => (
+        <View style={s.headerIcons}>
+          <Pressable onPress={() => wish.toggle(p.slug, card)} hitSlop={10} testID="product-wish"><Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.danger : colors.ink} /></Pressable>
+          <Pressable onPress={() => router.navigate('/(tabs)/cart')} hitSlop={10} style={s.cartBtn} testID="product-cart" accessibilityLabel={`Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}>
+            <Ionicons name="bag-outline" size={22} color={colors.ink} />
+            {cartCount ? <View style={s.badge}><Text style={s.badgeText}>{cartCount > 99 ? '99+' : cartCount}</Text></View> : null}
+          </Pressable>
+        </View>) }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <FlatList data={images} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(a, i) => a.url + i}
           onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
@@ -113,6 +120,11 @@ export default function ProductScreen() {
 }
 
 const s = StyleSheet.create({
+  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  // Padding keeps the badge inside the button: Android's native header clips anything outside it.
+  cartBtn: { paddingVertical: 6, paddingRight: 10 },
+  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.cream },
   brand: { fontFamily: fonts.sans, fontSize: 12, letterSpacing: 1.2, color: colors.muted, textTransform: 'uppercase' },
   name: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 34, color: colors.ink, marginTop: 4 },
   price: { fontFamily: fonts.sansMedium, fontSize: 18, color: colors.ink, marginTop: 8 },

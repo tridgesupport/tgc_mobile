@@ -91,7 +91,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(async (t: string, u: User) => {
     await setToken(t).catch(() => {}); setUser(u);
     if (!LIVE) await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
-    setData(d => d.notices.length ? d : { ...d, notices: [{ id: uid(), at: Date.now(), title: 'Welcome to The Gift Collective', body: 'Free delivery on orders above ₹3,000.', read: false }] });
+    // Demo only: live notices come from the server, and live delivery is priced at checkout (no free threshold).
+    if (!LIVE) setData(d => d.notices.length ? d : { ...d, notices: [{ id: uid(), at: Date.now(), title: 'Welcome to The Gift Collective', body: 'Free delivery on orders above ₹3,000.', read: false }] });
   }, []);
   useEffect(() => { if (LIVE && user?.id) void registerPush(); }, [user?.id]);
   const signOut = useCallback(async () => {

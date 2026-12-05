@@ -58,6 +58,7 @@ export default function Account() {
               <Row icon="notifications-outline" label="Notifications" href="/notifications" badge={unread || undefined} />
               <Row icon="brush-outline" label="Bespoke requests" href="/bespoke" />
               {LIVE ? <Row icon="gift-outline" label="Your hampers" href="/ai-hampers" /> : null}
+              <Row icon="help-circle-outline" label="How The Gift Collective works" href="/welcome" />
               <Row icon="log-out-outline" label="Sign out" onPress={signOut} />
               <Row icon="trash-outline" label="Delete account" onPress={confirmDelete} danger />
             </View>
@@ -67,8 +68,11 @@ export default function Account() {
             <Body muted>Sign in to keep your cart, wishlist and orders across devices.</Body>
             <Button title="Sign in or create account" onPress={() => router.push('/login')} style={{ marginTop: 16 }} />
             <View style={{ marginTop: 20 }}>
+              <Row icon="receipt-outline" label="My orders" href="/orders" />
               <Row icon="heart-outline" label="Wishlist" href="/wishlist" badge={wish.slugs.length || undefined} />
+              <Row icon="notifications-outline" label="Notifications" href="/notifications" />
               <Row icon="brush-outline" label="Bespoke requests" href="/bespoke" />
+              <Row icon="help-circle-outline" label="How The Gift Collective works" href="/welcome" />
             </View>
           </>
         )}

@@ -18,7 +18,7 @@ const BUDGETS: { label: string; value: number | null }[] = [
 
 export default function Brief() {
   const { user } = useAuth();
-  if (!LIVE) return <EmptyState text="Briefs need the live shop. This is a demo build." />;
+  if (!LIVE) return <EmptyState text="Briefs need the live shop. This is a demo build." action={{ label: 'Back to Home', onPress: () => router.navigate('/(tabs)'), testID: 'demo-home' }} />;
   if (!user) return <SignInPrompt text="Sign in to send a brief." />;
   return <Form />;
 }

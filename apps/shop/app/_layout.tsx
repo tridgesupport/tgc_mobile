@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Stack, router } from 'expo-router';
+import { Stack, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,13 +10,23 @@ import { colors, ToastHost, useCallLaunch, CallSetupPrompt, LockGuard } from '@t
 import { SessionProvider, useAuth } from '../src/session';
 import { LIVE } from '../src/api';
 import { HamperWatcher } from '../src/HamperWatcher';
+import { hasSeenWelcome } from '../src/welcome';
 
 SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 2 } } });
 
 function Shell() {
   const { loading, user } = useAuth();
+  const pathname = usePathname();
   useEffect(() => { if (!loading) SplashScreen.hideAsync(); }, [loading]);
+  // First run: show the welcome tour once, but only when the app opened on Home (never over a deep link such as unwrap or magic).
+  useEffect(() => {
+    if (loading || pathname !== '/') return;
+    let live = true;
+    hasSeenWelcome().then(seen => { if (live && !seen) router.push('/welcome'); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when loading finishes, not on every navigation
+  }, [loading]);
   useCallLaunch(!loading, d => router.push({
     pathname: '/bespoke/call',
     params: { callId: d.callId, name: d.from, rid: d.rid, recipient: d.recipientId },
@@ -31,11 +41,12 @@ function Shell() {
       <Stack.Screen name="auth/magic" options={{ title: 'Sign in' }} />
       <Stack.Screen name="reset-password" options={{ title: 'Reset password' }} />
       <Stack.Screen name="brief" options={{ title: 'Send a brief' }} />
-      <Stack.Screen name="results/[id]" options={{ title: 'Your gift' }} />
+      <Stack.Screen name="welcome" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="results/[id]" options={{ title: 'Your gift idea' }} />
       <Stack.Screen name="gift/[id]" options={{ title: 'Your gift' }} />
       <Stack.Screen name="unwrap/[orderId]" options={{ title: 'A gift for you' }} />
       <Stack.Screen name="product/[slug]" options={{ title: '' }} />
-      <Stack.Screen name="collection/[...path]" options={{ title: '' }} />
+      <Stack.Screen name="collection/[...path]" options={{ title: 'Shop' }} />
       <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
       <Stack.Screen name="checkout/done" options={{ title: '' }} />
       <Stack.Screen name="order/[id]" options={{ title: 'Order' }} />
@@ -50,7 +61,7 @@ function Shell() {
       <Stack.Screen name="bespoke/call" options={{ title: 'Call' }} />
       <Stack.Screen name="enquire" options={{ title: 'Enquiry' }} />
       <Stack.Screen name="hamper" options={{ title: 'Build a hamper' }} />
-      <Stack.Screen name="build/[id]" options={{ title: 'Your hamper' }} />
+      <Stack.Screen name="build/[id]" options={{ title: 'Build your hamper' }} />
       <Stack.Screen name="ai-hampers" options={{ title: 'Your hampers' }} />
       <Stack.Screen name="ai-hamper/[id]" options={{ title: 'Your hamper' }} />
     </Stack>

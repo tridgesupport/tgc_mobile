@@ -17,7 +17,7 @@ export default function LiveOrders() {
   return (
     <FlatList data={q.data} keyExtractor={o => o.id} contentContainerStyle={{ padding: PAD, gap: 12 }}
       refreshing={q.isRefetching} onRefresh={() => q.refetch()}
-      ListEmptyComponent={<EmptyState text="No orders yet." />}
+      ListEmptyComponent={<EmptyState text="No orders yet. Gifts you buy will show here with their delivery status." action={{ label: 'Browse the shop', onPress: () => router.navigate('/(tabs)/shop'), testID: 'orders-empty-shop' }} />}
       renderItem={({ item: o }) => (
         <Pressable style={s.card} onPress={() => router.push(`/order/${o.id}`)} testID={`order-${o.id}`}>
           <View style={s.row}><Text style={s.id}>{orderRef(o.id)}</Text><Badge text={STATUS_LABEL[o.status] ?? o.status} tone={orderTone(o.status)} /></View>

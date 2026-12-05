@@ -96,6 +96,7 @@ async function onCallPush(raw: unknown) {
 
 /** Asks to show notifications. Android 13+ shows nothing without this. */
 export async function ensurePushPermission() {
+  if (Platform.OS === 'ios') return (await Notifications.requestPermissionsAsync()).granted;
   if (Platform.OS !== 'android') return false;
   // Android asks only once a channel exists. Channel creation fails inside Expo Go.
   await Notifications.setNotificationChannelAsync('default', { name: 'General', importance: Notifications.AndroidImportance.HIGH }).catch(() => {});
@@ -139,11 +140,43 @@ async function onNotifyEvent({ type, detail }: Event) {
   if (data?.type === 'call_incoming') await onPress(data, detail.pressAction?.id);
 }
 
+async function dismissIosCall(callId: string) {
+  if (pending?.callId === callId) pending = null;
+  try {
+    const shown = await Notifications.getPresentedNotificationsAsync();
+    for (const n of shown) {
+      const d = readCallData(n.request.content.data);
+      if (d?.type === 'call_incoming' && d.callId === callId) {
+        await Notifications.dismissNotificationAsync(n.request.identifier).catch(() => {});
+      }
+    }
+  } catch { /* ignore */ }
+}
+
 /** Call once at module scope in the root layout, so a closed app can ring. `canRing` is false when signed out. */
 export function setupCallPush(options: { decline: (d: CallData) => Promise<unknown>; canRing: () => Promise<boolean> }) {
-  if (Platform.OS !== 'android') return;
   decline = options.decline;
   canRing = options.canRing;
+  if (Platform.OS === 'ios') {
+    TaskManager.defineTask(PUSH_TASK, async ({ data }) => {
+      const d = readCallData(data);
+      if (d?.type === 'call_ended') await dismissIosCall(d.callId);
+    });
+    void Notifications.registerTaskAsync(PUSH_TASK).catch(() => {});
+    const sub = Notifications.addNotificationReceivedListener(n => {
+      void (async () => {
+        const d = readCallData(n.request.content.data);
+        if (d?.type === 'call_incoming') {
+          if ((await canRing?.().catch(() => false)) !== false) void onPress(d, undefined);
+        } else if (d?.type === 'call_ended') {
+          cancelRinging(d.callId);
+          await dismissIosCall(d.callId);
+        }
+      })();
+    });
+    return () => { sub.remove(); };
+  }
+  if (Platform.OS !== 'android') return;
   TaskManager.defineTask(PUSH_TASK, async ({ data }) => { await onCallPush(data); });
   void Notifications.registerTaskAsync(PUSH_TASK).catch(() => {});
   // A push that arrives while the app is open, on any screen.
@@ -156,9 +189,24 @@ export function useCallLaunch(ready: boolean, open: (data: CallData) => void) {
   const opener = useRef(open);
   opener.current = open;
   useEffect(() => {
-    const nk = notifyKit();
-    if (!ready || !nk || Platform.OS !== 'android') return;
+    if (!ready) return;
     const flush = () => { const p = pending; pending = null; if (p) opener.current(p); };
+    if (Platform.OS === 'ios') {
+      onLaunch = flush;
+      const handle = (r: Notifications.NotificationResponse | null | undefined) => {
+        if (!r) return;
+        const at = r.notification.date < 1e12 ? r.notification.date * 1000 : r.notification.date;
+        if (Date.now() - at > RING_MS + 5000) return;
+        const data = readCallData(r.notification.request.content.data);
+        if (data?.type === 'call_incoming') void onPress(data, undefined);
+      };
+      handle(Notifications.getLastNotificationResponse());
+      flush();
+      const sub = Notifications.addNotificationResponseReceivedListener(handle);
+      return () => { onLaunch = null; sub.remove(); };
+    }
+    const nk = notifyKit();
+    if (!nk || Platform.OS !== 'android') return;
     // The press that launched the app, or the full-screen ring on a locked phone.
     const check = () => {
       void (async () => {

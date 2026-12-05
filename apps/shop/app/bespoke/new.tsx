@@ -12,9 +12,13 @@ export default function NewRequest() {
 }
 
 function Form() {
-  const { product } = useLocalSearchParams<{ product?: string }>();
+  // `product` comes from a product page; the rest is the draft from the Find a gift chat.
+  const p = useLocalSearchParams<{ product?: string; title?: string; brief?: string; occasion?: string; budgetMin?: string; budgetMax?: string }>();
   const client = useQueryClient();
-  const [d, setDraft] = useState<BespokeDraft>({ title: (product ?? '').slice(0, 120), brief: '', occasion: '', budgetMin: '', budgetMax: '', neededBy: '' });
+  const [d, setDraft] = useState<BespokeDraft>({
+    title: (p.title || p.product || '').slice(0, 120), brief: (p.brief ?? '').slice(0, 2000), occasion: (p.occasion ?? '').slice(0, 80),
+    budgetMin: p.budgetMin ?? '', budgetMax: p.budgetMax ?? '', neededBy: '',
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const field = (k: keyof BespokeDraft) => ({ value: d[k], onChangeText: (v: string) => setDraft(x => ({ ...x, [k]: v })), testID: `bespoke-${k}` });

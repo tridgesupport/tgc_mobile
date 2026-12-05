@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { colors, fonts, Button, EmptyState, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
 import { imgSource, LIVE } from '../../src/api';
+import { FREE_SHIP_ABOVE } from '../../src/mock/api';
 import { PAD } from '../../src/ui';
 import { maxQtyFor, useAuth, useCart } from '../../src/session';
 
@@ -17,7 +18,9 @@ export default function CartScreen() {
       <ScrollView contentContainerStyle={{ padding: PAD, paddingBottom: 40 }}>
         <Text style={s.title}>Your cart</Text>
         {cart.loading ? <Skeleton height={110} count={2} /> : cart.error ? <ErrorRetry message={cart.error.message} onRetry={cart.retry} />
-          : cart.lines.length === 0 ? <EmptyState text="Your cart is empty." /> : null}
+          : cart.lines.length === 0 ? <EmptyState text="Your cart is empty. Not sure where to start? Tell us who it's for and we'll suggest gifts."
+            action={{ label: 'Find a gift', onPress: () => router.navigate('/(tabs)/find'), testID: 'cart-empty-find' }}
+            secondary={{ label: 'Browse the shop', onPress: () => router.navigate('/(tabs)/shop'), testID: 'cart-empty-shop' }} /> : null}
         {cart.lines.map(l => {
           const moq = Math.max(1, l.minOrderQty ?? 1);
           const maxQty = maxQtyFor(moq);
@@ -48,8 +51,10 @@ export default function CartScreen() {
         {cart.lines.length ? (
           <View style={{ marginTop: 20 }}>
             <View style={s.total}><Text style={s.name}>Subtotal</Text><Text style={s.totalNum}>{cart.total > 0 ? formatINR(cart.total) : 'Price on request'}</Text></View>
-            {cart.total > 0 ? <Text style={s.hint}>Delivery is calculated at checkout. Free above ₹3,000.</Text> : null}
-            <Button title={user ? 'Checkout' : 'Sign in to checkout'} disabled={cart.lines.some(l => l.soldOut || (!LIVE && !l.price))} onPress={() => router.push(user ? '/checkout' : '/login')} style={{ marginTop: 14 }} />
+            {cart.total > 0 ? <Text style={s.hint} testID="cart-delivery-hint">{LIVE
+              ? 'Delivery is priced at checkout from your pincode.'
+              : cart.total < FREE_SHIP_ABOVE ? `Add ${formatINR(FREE_SHIP_ABOVE - cart.total)} more for free delivery.` : 'Your order ships free.'}</Text> : null}
+            <Button title={user ? 'Checkout' : 'Sign in to checkout'} disabled={cart.lines.some(l => l.soldOut || (!LIVE && !l.price))} onPress={() => router.push(user ? '/checkout' : { pathname: '/login', params: { next: '/checkout' } })} style={{ marginTop: 14 }} />
           </View>
         ) : null}
       </ScrollView>

@@ -11,7 +11,7 @@ import { useAuth, useCart } from '../../src/session';
 export default function Gift() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  if (!LIVE) return <EmptyState text="Briefs need the live shop. This is a demo build." />;
+  if (!LIVE) return <EmptyState text="Briefs need the live shop. This is a demo build." action={{ label: 'Back to Home', onPress: () => router.navigate('/(tabs)'), testID: 'demo-home' }} />;
   if (!user) return <SignInPrompt text="Sign in to see your gift." />;
   return <Loaded id={id} userId={user.id} />;
 }
@@ -58,7 +58,13 @@ function Composed({ gift }: { gift: Composition }) {
           ? <Button title="View cart" onPress={() => router.push('/(tabs)/cart')} testID="gift-view-cart" />
           : <Button title="Add all to cart" disabled={!products.length} onPress={() => { products.forEach(p => cart.add(p, 1, { variantId: p.variantId })); setAdded(true); }} testID="gift-add-all" />}
         {left ? <Body muted>{left} {left === 1 ? 'item needs' : 'items need'} a choice or a price first, or {left === 1 ? 'is' : 'are'} unavailable, so {left === 1 ? 'it is' : 'they are'} not added. Open the item to see it.</Body> : null}
-        <Button title="Ask a maker" kind="ghost" onPress={() => router.push('/bespoke/new')} testID="gift-ask-maker" />
+        <Button title="Ask a maker" kind="ghost" onPress={() => router.push({
+          pathname: '/bespoke/new',
+          params: {
+            title: gift.title, brief: [gift.summary, ...gift.items.flatMap(i => (i.product ? [`${i.role}: ${i.product.name}`] : []))].filter(Boolean).join('\n'),
+            budgetMax: gift.totalPaise ? String(Math.round(gift.totalPaise / 100)) : '',
+          },
+        })} testID="gift-ask-maker" />
       </View>
     </ScrollView>
   );

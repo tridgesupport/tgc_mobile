@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi } from '@tgc/core';
 import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Segmented, Skeleton, Title } from '@tgc/ui';
 
-type Tab = 'overview' | 'activity' | 'ideas' | 'lessons';
+type Tab = 'overview' | 'activity' | 'lessons';
 
 function Overview() {
   const [days, setDays] = useState('7');
@@ -73,32 +73,6 @@ function Activity() {
   );
 }
 
-function Ideas() {
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['hamper-ideas'], queryFn: () => storeApi.hamperIdeas('draft'), staleTime: 30_000 });
-  const decide = useMutation({
-    mutationFn: ({ id, status }: { id: string | number; status: 'approved' | 'rejected' }) => storeApi.hamperDecision(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['hamper-ideas'] }), onError: (e: Error) => Alert.alert('Could not save decision', e.message),
-  });
-  if (q.isLoading) return <Skeleton />;
-  return (
-    <FlatList
-      data={q.data?.ideas ?? []} keyExtractor={(i: any) => String(i.id)} contentContainerStyle={{ padding: 16 }}
-      ListEmptyComponent={<EmptyState text="No draft ideas." />} ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-      renderItem={({ item: i }: { item: any }) => (
-        <Card>
-          <Body style={{ fontWeight: '600' }}>{i.title || i.name || `Idea ${i.id}`}</Body>
-          {i.description || i.rationale ? <Body muted numberOfLines={5}>{i.description || i.rationale}</Body> : null}
-          <Row>
-            <View style={{ flex: 1 }}><ActionButton title="Approve" onPress={() => decide.mutate({ id: i.id, status: 'approved' })} /></View>
-            <View style={{ flex: 1 }}><ActionButton title="Reject" kind="ghost" onPress={() => decide.mutate({ id: i.id, status: 'rejected' })} /></View>
-          </Row>
-        </Card>
-      )}
-    />
-  );
-}
-
 function Lessons() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['ai-lessons'], queryFn: storeApi.lessons, staleTime: 30_000 });
@@ -135,8 +109,8 @@ export default function AiTools() {
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: 'AI tools' }} />
-      <Segmented value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Overview' }, { value: 'activity', label: 'Activity' }, { value: 'ideas', label: 'Hamper ideas' }, { value: 'lessons', label: 'Lessons' }]} />
-      {tab === 'overview' ? <Overview /> : tab === 'activity' ? <Activity /> : tab === 'ideas' ? <Ideas /> : <Lessons />}
+      <Segmented value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Overview' }, { value: 'activity', label: 'Activity' }, { value: 'lessons', label: 'Lessons' }]} />
+      {tab === 'overview' ? <Overview /> : tab === 'activity' ? <Activity /> : <Lessons />}
     </View>
   );
 }

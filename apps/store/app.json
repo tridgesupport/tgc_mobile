@@ -7,6 +7,23 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "shop.thegiftcollective.store",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Used for audio calls with your customer",
+        "UIBackgroundModes": [
+          "audio",
+          "remote-notification"
+        ]
+      },
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
+      }
+    },
     "android": {
       "package": "shop.thegiftcollective.store",
       "adaptiveIcon": {

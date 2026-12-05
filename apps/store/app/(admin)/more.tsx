@@ -6,7 +6,7 @@ import { Body, Button, Card, Row } from '@tgc/ui';
 
 const ITEMS: [string, string, string][] = [
   ['/admin-bespoke', 'Bespoke requests', 'Requests, invited makers, resend emails'],
-  ['/ai', 'AI tools', 'Overview, quality, activity, descriptions, hamper ideas, lessons'],
+  ['/ai', 'AI tools', 'Overview, quality, activity, descriptions, lessons'],
   ['/hampers', 'Hampers', 'Show or hide hampers, review hamper images'],
   ['/api-keys', 'API keys', 'Generate and revoke keys'],
   ['/pages', 'Website pages', 'Terms, privacy and other pages'],
