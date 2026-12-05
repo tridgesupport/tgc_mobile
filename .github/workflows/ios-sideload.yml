@@ -1,0 +1,110 @@
+name: iOS unsigned IPA (for sideloading)
+
+# Builds UNSIGNED .ipa files for TGC Shop and TGC Store on a GitHub Mac runner.
+# Sign and install them from Windows with Sideloadly / AltStore and a free Apple ID.
+# Manual only: Actions tab -> "iOS unsigned IPA" -> Run workflow. Never runs on push.
+#
+# Limits of a free-Apple-ID sideload: the app expires after 7 days, and push
+# notifications (so call ringing) do not work. Entitlements are stripped on purpose.
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app to build
+        type: choice
+        options: [both, shop, store]
+        default: both
+
+jobs:
+  build:
+    name: Build ${{ matrix.app }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [shop, store]
+    steps:
+      - name: Skip if this app was not requested
+        id: want
+        run: |
+          if [ "${{ inputs.app }}" = "both" ] || [ "${{ inputs.app }}" = "${{ matrix.app }}" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.want.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.want.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Use the newest installed Xcode
+        if: steps.want.outputs.run == 'true'
+        run: |
+          latest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+
+      - name: Install dependencies
+        if: steps.want.outputs.run == 'true'
+        run: npm ci
+
+      - name: Generate the iOS project
+        if: steps.want.outputs.run == 'true'
+        working-directory: apps/${{ matrix.app }}
+        env:
+          EXPO_PUBLIC_API_URL: https://thegiftcollective.shop
+          EXPO_PUBLIC_SHOP_API: live
+          EXPO_PUBLIC_STORE_API_URL: https://thegiftcollective.store
+          EXPO_PUBLIC_PORTAL_URL: https://thegiftcollective.store
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Strip entitlements (a free Apple ID cannot sign push or time-sensitive)
+        if: steps.want.outputs.run == 'true'
+        working-directory: apps/${{ matrix.app }}/ios
+        run: |
+          for f in $(find . -name '*.entitlements' -not -path './Pods/*'); do
+            printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict/></plist>\n' > "$f"
+            echo "emptied $f"
+          done
+
+      - name: Build unsigned .app
+        if: steps.want.outputs.run == 'true'
+        working-directory: apps/${{ matrix.app }}/ios
+        env:
+          EXPO_PUBLIC_API_URL: https://thegiftcollective.shop
+          EXPO_PUBLIC_SHOP_API: live
+          EXPO_PUBLIC_STORE_API_URL: https://thegiftcollective.store
+          EXPO_PUBLIC_PORTAL_URL: https://thegiftcollective.store
+        run: |
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME="${WS%.xcworkspace}"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tail -n 60
+
+      - name: Package .ipa
+        if: steps.want.outputs.run == 'true'
+        working-directory: apps/${{ matrix.app }}/ios
+        run: |
+          APP=$(ls -d build/Build/Products/Release-iphoneos/*.app | head -1)
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry "../../../TGC-${{ matrix.app }}.ipa" Payload
+          ls -lh ../../../TGC-${{ matrix.app }}.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: steps.want.outputs.run == 'true'
+        with:
+          name: TGC-${{ matrix.app }}-ipa
+          path: TGC-${{ matrix.app }}.ipa
+          retention-days: 7

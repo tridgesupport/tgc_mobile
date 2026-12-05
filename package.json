@@ -1,9 +1,16 @@
 {
   "name": "tgc-mobile",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "store": "npm --workspace apps/store run start",
     "typecheck": "npm --workspace apps/store run typecheck"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }

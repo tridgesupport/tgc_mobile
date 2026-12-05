@@ -20,10 +20,16 @@ export function BespokeGate({ children }: { children: (email: string) => React.R
   return (
     <View style={{ padding: PAD, gap: 12 }}>
       <Text style={s.muted}>{LIVE ? 'Sign in to ask our makers for something made just for you.' : 'Bespoke requests need the live app.'}</Text>
-      {LIVE ? <Button title="Sign in" onPress={() => router.push('/login')} testID="bespoke-signin" /> : null}
+      {LIVE ? <Button title="Sign in" onPress={() => router.push('/login')} testID="bespoke-signin" />
+        : <Button title="Back to Home" kind="ghost" onPress={() => router.navigate('/(tabs)')} testID="demo-home" />}
     </View>
   );
 }
+
+// "Call" on the request screen rings once the chat opens. Held in memory, so a link can't start a call.
+let callWanted = '';
+export const wantCall = (recipient: string) => { callWanted = recipient; };
+export const takeCall = (recipient: string) => { const wanted = callWanted === recipient; if (wanted) callWanted = ''; return wanted; };
 
 export const day = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
 

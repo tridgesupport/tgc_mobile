@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, Switch, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
-import { ApiError, showToast, storeApi, useAuth } from '@tgc/core';
+import { ApiError, showToast, storeApi, useAuth, type PdfImport } from '@tgc/core';
 import { ActionButton, Badge, Body, Button, Card, ErrorRetry, Input, Section, Skeleton } from '@tgc/ui';
 
 const LABEL: Record<string, string> = {
@@ -13,12 +13,28 @@ const LABEL: Record<string, string> = {
   csv: 'I upload CSVs',
 };
 
+const pdfBusy = (s: string) => s === 'queued' || s === 'processing';
+const pdfCounts = (p: PdfImport) =>
+  [p.page_count ? `${p.page_count} pages` : null,
+    p.products_ready ? `${p.products_ready} products ready to review` : null,
+    p.products_sent ? `${p.products_sent} sent` : null, 'Tap to open']
+    .filter(Boolean).join(' · ');
+
 export default function CatalogueSource() {
   const { user } = useAuth();
   const vid = user!.vendor_id!;
   const qc = useQueryClient();
+  const router = useRouter();
   const q = useQuery({ queryKey: ['catalogue-source', vid], queryFn: () => storeApi.catalogueSource(vid) });
-  const pdfs = useQuery({ queryKey: ['pdf-imports', vid], queryFn: () => storeApi.vendorPdfImports(vid), refetchInterval: 15000 });
+  const pdfs = useQuery({
+    queryKey: ['pdf-imports', vid], queryFn: () => storeApi.vendorPdfImports(vid),
+    refetchInterval: (query) => (query.state.data?.items.some((p) => pdfBusy(p.status)) ? 4000 : 15000),
+  });
+  const retry = useMutation({
+    mutationFn: (id: number) => storeApi.retryPdfImport(vid, id),
+    onSuccess: () => { showToast('Trying again'); qc.invalidateQueries({ queryKey: ['pdf-imports', vid] }); },
+    onError: (e: Error) => Alert.alert('Could not retry', e.message),
+  });
   const [src, setSrc] = useState('');
   const [sheet, setSheet] = useState('');
   const [consent, setConsent] = useState(false);
@@ -128,12 +144,21 @@ export default function CatalogueSource() {
 
       <Section title="PDF catalogues">
         <ActionButton title="Upload a PDF" kind="ghost" onPress={() => pickPdf()} />
-        {(pdfs.data?.items || []).map((p: any) => (
-          <Card key={p.id} style={{ marginTop: 8 }}>
+        {(pdfs.data?.items || []).map((p) => (
+          <Card key={p.id} style={{ marginTop: 8, gap: 4 }} onPress={() => router.push({ pathname: '/my-pdf/[id]', params: { id: String(p.id) } })}>
             <Body style={{ fontWeight: '600' }}>{p.filename}</Body>
-            <Badge text={String(p.status || 'queued')} tone={p.status === 'failed' ? 'danger' : p.status === 'done' || p.status === 'approved' ? 'ok' : 'warn'} />
+            <Badge text={String(p.status || 'queued').replace('_', ' ')} tone={p.status === 'failed' ? 'danger' : p.status === 'done' ? 'ok' : 'warn'} />
+            {p.status_text ? <Body muted style={{ fontSize: 13 }}>{p.status_text}</Body> : null}
+            <Body muted style={{ fontSize: 12 }}>{pdfCounts(p)}</Body>
+            {p.status === 'queued' || p.status === 'failed' ? (
+              <ActionButton title="Retry" kind="ghost" loading={retry.isPending && retry.variables === p.id} onPress={() => retry.mutate(p.id)} />
+            ) : null}
           </Card>
         ))}
+      </Section>
+
+      <Section title="Videos">
+        <Button title="Turn a video into products" kind="ghost" onPress={() => router.push('/video-to-products')} />
       </Section>
     </ScrollView>
   );

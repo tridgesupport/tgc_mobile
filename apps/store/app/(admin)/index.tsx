@@ -9,7 +9,7 @@ export default function AdminHome() {
   const router = useRouter();
   const q = useQuery({ queryKey: ['admin-summary'], queryFn: storeApi.adminSummary, staleTime: 30_000 });
   const b = useQuery({ queryKey: ['quality-blockers'], queryFn: storeApi.qualityBlockers, staleTime: 60_000 });
-  const p = useQuery({ queryKey: ['pdf-imports', 'review'], queryFn: () => storeApi.pdfImports('review'), staleTime: 60_000 });
+  const p = useQuery({ queryKey: ['pdf-imports', 'needs_review'], queryFn: () => storeApi.pdfImports('needs_review'), staleTime: 60_000 });
   if (q.isLoading) return <Skeleton />;
   if (q.isError && !q.data) return <ErrorRetry message={(q.error as Error).message} onRetry={() => q.refetch()} />;
   const s = q.data!;

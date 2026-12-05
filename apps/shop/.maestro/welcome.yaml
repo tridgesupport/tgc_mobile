@@ -1,0 +1,29 @@
+appId: shop.thegiftcollective.app
+---
+# First-run welcome tour. Needs a fresh install (or cleared app data) so the tour has not been seen yet.
+- extendedWaitUntil:
+    visible:
+      id: "welcome-what"
+    timeout: 20000
+- takeScreenshot: 00-welcome-1
+- tapOn:
+    id: "welcome-next"
+- assertVisible:
+    id: "welcome-ways"
+- takeScreenshot: 00-welcome-2
+- tapOn:
+    id: "welcome-next"
+- assertVisible:
+    id: "welcome-where"
+- takeScreenshot: 00-welcome-3
+- tapOn:
+    id: "welcome-shop"
+- assertVisible: "Search gifts, brands…"
+# Replay it from Account, then skip.
+- tapOn: "Account"
+- tapOn: "How The Gift Collective works"
+- assertVisible:
+    id: "welcome-what"
+- tapOn:
+    id: "welcome-skip"
+- assertVisible: "Account"

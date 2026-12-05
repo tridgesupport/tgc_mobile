@@ -15,11 +15,25 @@ interface AuthState {
 }
 const Ctx = createContext<AuthState | null>(null);
 
+let beforeLogout: (() => Promise<unknown>) | null = null;
+/** Runs while still signed in, e.g. to stop push messages to this phone. */
+export function setBeforeLogout(fn: () => Promise<unknown>) { beforeLogout = fn; }
+
+let cleaning = false;
+// A refused request inside the hook ends the session again, so it must not run itself.
+async function cleanUp() {
+  if (cleaning) return;
+  cleaning = true;
+  try { await beforeLogout?.(); } catch { /* the server also moves the token at the next sign-in */ }
+  finally { cleaning = false; }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   const clear = useCallback(async () => {
+    await cleanUp();
     await setToken(null);
     queryClient.clear();
     await clearPersistedCache();
@@ -57,6 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async () => { setUser(await storeApi.me()); }, []);
 
   const logout = useCallback(async () => {
+    await cleanUp();
     try { await storeApi.logout(); } catch { /* token is dropped locally either way */ }
     await clear();
   }, [clear]);

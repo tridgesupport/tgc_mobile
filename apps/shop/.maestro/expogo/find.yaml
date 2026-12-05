@@ -1,5 +1,17 @@
 appId: host.exp.exponent
 ---
+# First run shows the welcome tour over Home: skip it when it is there.
+- extendedWaitUntil:
+    visible: "(Skip|Account)"
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: "welcome-skip"
+    commands:
+      - tapOn:
+          id: "welcome-skip"
+# Chat-style Find a gift: one request, then one refine chip for round 2.
 - tapOn: "Find"
 - tapOn:
     id: "find-input"
@@ -7,8 +19,21 @@ appId: host.exp.exponent
 - tapOn:
     id: "budget-2500"
 - takeScreenshot: 20-find-input
-- tapOn: "Find gifts"
+- tapOn:
+    id: "find-send"
 - extendedWaitUntil:
-    visible: "Our suggestions"
+    visible:
+      id: "find-cards"
     timeout: 90000
 - takeScreenshot: 21-find-results
+- scrollUntilVisible:
+    element:
+      id: "find-refine-0"
+    timeout: 20000
+- tapOn:
+    id: "find-refine-0"
+# Round 2 is back when its cards offer the last refine round.
+- extendedWaitUntil:
+    visible: "(?i)refine in chat 3 of 3"
+    timeout: 90000
+- takeScreenshot: 22-find-refined

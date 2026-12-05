@@ -1,13 +1,39 @@
 appId: shop.thegiftcollective.app
 ---
+# First run shows the welcome tour over Home: skip it when it is there.
+- extendedWaitUntil:
+    visible: "(Skip|Account)"
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: "welcome-skip"
+    commands:
+      - tapOn:
+          id: "welcome-skip"
+# Needs the app signed in first (login.yaml) and EXPO_PUBLIC_SHOP_API=live.
+# Chat-style Find a gift: one request, then one refine chip for round 2.
 - tapOn: "Find"
 - tapOn:
     id: "find-input"
 - inputText: "gift for my dad who loves coffee"
-- hideKeyboard
 - takeScreenshot: 20-find-input
-- tapOn: "Find gifts"
+- tapOn:
+    id: "find-send"
+# First prod search can be slow while the finder wakes up.
 - extendedWaitUntil:
-    visible: "Our suggestions"
-    timeout: 40000
+    visible:
+      id: "find-cards"
+    timeout: 90000
 - takeScreenshot: 21-find-results
+- scrollUntilVisible:
+    element:
+      id: "find-refine-0"
+    timeout: 20000
+- tapOn:
+    id: "find-refine-0"
+# Round 2 is back when its cards offer the last refine round.
+- extendedWaitUntil:
+    visible: "(?i)refine in chat 3 of 3"
+    timeout: 90000
+- takeScreenshot: 22-find-refined

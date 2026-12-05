@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, View } f
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
+import { useQueryClient } from '@tanstack/react-query';
 import { showToast, storeApi, useAuth } from '@tgc/core';
 import { ActionButton, Body, Button, Card, Input, Title, colors } from '@tgc/ui';
 
@@ -82,6 +83,10 @@ export default function Onboarding() {
   const [d, setD] = useState<D>(fresh());
   const [step, setStep] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const hydrated = useRef(false);
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ifscMsg, setIfscMsg] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -92,12 +97,88 @@ export default function Onboarding() {
   const scroll = useRef<any>(null);
 
   useEffect(() => {
-    AsyncStorage.getItem(DRAFT_KEY).then((s) => {
-      if (s) { try { setD({ ...fresh(), ...JSON.parse(s) }); } catch { /* ignore bad draft */ } }
-      else if (user?.email) setD((p) => ({ ...p, contactEmail: user.email }));
+    // Load once: submitting changes user.vendor_id, which must not re-create the cleared draft.
+    if (hydrated.current) return;
+    (async () => {
+      let draft: D | null = null;
+      try {
+        const s = await AsyncStorage.getItem(DRAFT_KEY);
+        draft = s ? JSON.parse(s) : null;
+      } catch { /* ignore bad draft */ }
+      // A draft for some other vendor can't be saved by a linked account.
+      if (user?.vendor_id && draft?.vendorId !== user.vendor_id) draft = null;
+      if (user?.vendor_id) {
+        try {
+          const v: any = await storeApi.vendor(user.vendor_id);
+          // Every saved column the server would overwrite on the next draft save must be carried here.
+          const saved: D = {
+            vendorId: v.id,
+            createdAt: v.created_at ?? today(),
+            storeUrl: v.store_url ?? undefined,
+            plan: v.plan ?? undefined,
+            currency: v.currency ?? 'INR',
+            apiVersion: v.api_version ?? '2025-04',
+            oosMode: v.oos_mode ?? 'hide',
+            stripeConnected: !!v.stripe_connected,
+            stripeAccountId: v.stripe_account_id ?? undefined,
+            accountType: v.account_type ?? undefined,
+            categories: v.categories ?? [],
+            skuCount: v.sku_count ?? undefined,
+            priceRange: v.price_range ?? undefined,
+            shippingRegion: v.shipping_region ?? undefined,
+            driveUrl: v.drive_url ?? undefined,
+            fulfillmentWebhook: v.fulfillment_webhook ?? undefined,
+            brandName: v.brand_name ?? '',
+            fullLegalName: v.full_legal_name ?? '',
+            logoUrl: v.logo_url ?? '',
+            instagramHandle: v.instagram_handle ?? '',
+            contactName: v.contact_name ?? '',
+            contactEmail: v.contact_email ?? user.email ?? '',
+            contactPhone: v.contact_phone ?? '',
+            notifyEmail: v.notify_email ?? '',
+            acceptsCustomOrders: !!v.accepts_custom_orders,
+            acceptsCustomerQueries: !!v.accepts_customer_queries,
+            websites: v.websites?.length ? v.websites : [{ url: v.store_url ?? '' }],
+            catalogueSource: v.catalogue_source ?? '',
+            sheetUrl: v.sheet_url ?? '',
+            sheetVerified: !!v.sheet_destination_id,
+            websiteConsent: !!v.website_consent_at,
+            processingDays: String(v.processing_days ?? '3'),
+            warehouseCities: v.warehouse_cities ?? [],
+            acceptsReturns: !!v.accepts_returns,
+            returnDays: v.return_days ?? '',
+            returnsEmail: v.returns_email ?? '',
+            returnsPhone: v.returns_phone ?? '',
+            lowStockAlerts: !!v.low_stock_alerts,
+            billingStreet: v.billing_street ?? '',
+            billingCity: v.billing_city ?? '',
+            billingState: v.billing_state ?? '',
+            billingPin: v.billing_pin ?? '',
+            billingCountry: v.billing_country ?? 'India',
+            pan: v.pan ?? '',
+            gst: v.gst ?? '',
+            businessType: v.business_type ?? '',
+            bankName: v.bank_name ?? '',
+            hasAccountName: !!v.has_account_name,
+            hasAccountNumber: !!v.has_account_number,
+            hasIfsc: !!v.has_ifsc,
+            cancelledChequeUrl: v.cancelled_cheque_url ?? '',
+          };
+          // Unsynced local edits win; the creation date stays the server's.
+          setD({ ...fresh(), ...saved, ...draft, createdAt: saved.createdAt });
+          if (v.onboarding_stage >= 1 && v.onboarding_stage <= 5) setStep(v.onboarding_stage - 1);
+        } catch {
+          // Starting blank here would overwrite (or fail against) the saved registration.
+          if (!draft) return setLoadFailed(true);
+          setD({ ...fresh(), ...draft });
+        }
+      } else {
+        setD({ ...fresh(), contactEmail: user?.email ?? '', ...draft });
+      }
+      hydrated.current = true;
       setLoaded(true);
-    });
-  }, [user?.email]);
+    })();
+  }, [user?.email, user?.vendor_id, attempt]);
   useEffect(() => { if (loaded) void AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }, [d, loaded]);
   useEffect(() => { if (step === 4 && !terms) storeApi.page('terms-of-service').then((p) => setTerms(String(p.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())).catch(() => setTerms('Could not load the terms. Check your connection.')); }, [step, terms]);
 
@@ -162,10 +243,11 @@ export default function Onboarding() {
       if (!validateGST(d.gst || '')) p.push('GST must be 15 characters like 22AAAAA0000A1Z5.');
     }
     if (s === 3) {
-      if (!d.accountName) p.push('Account holder name is required.');
+      // Saved bank values never come back from the server; blank keeps them.
+      if (!d.accountName && !d.hasAccountName) p.push('Account holder name is required.');
       if (!d.accountNumber && !d.hasAccountNumber) p.push('Account number is required.');
       if (d.accountNumber && !/^\d{9,18}$/.test(d.accountNumber)) p.push('Account number must be 9 to 18 digits.');
-      if (!validateIFSC(d.ifsc || '')) p.push('IFSC is not valid.');
+      if (d.ifsc ? !validateIFSC(d.ifsc) : !d.hasIfsc) p.push('IFSC is not valid.');
     }
     return p;
   };
@@ -174,7 +256,11 @@ export default function Onboarding() {
   const next = () => {
     const p = problems(step);
     if (p.length) return setError(p.join('\n'));
-    go(step + 1);
+    const nextStep = step + 1;
+    // Sync unsubmitted draft server-side so cross-device resume & profile completion reminders work (#11);
+    // failures stay silent because local AsyncStorage keeps the draft safe offline.
+    void storeApi.saveVendor({ ...d, onboardingStage: nextStep + 1, submitted: false }).catch(() => {});
+    go(nextStep);
   };
 
   const pickCheque = async () => {
@@ -201,10 +287,19 @@ export default function Onboarding() {
         try { await storeApi.linkVendor({ vendor_id: d.vendorId }); await refreshUser(); } catch { /* linked on next login */ }
       }
       await AsyncStorage.removeItem(DRAFT_KEY);
+      queryClient.removeQueries({ queryKey: ['vendor-onboarding'] });
       setDone(true);
     } catch (e: any) { setError(e?.message || "We couldn't save your registration. Please try again."); } finally { setBusy(false); }
   };
 
+  if (loadFailed && !loaded) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.cream, justifyContent: 'center', padding: 24 }}>
+        <Body style={{ marginBottom: 12 }}>We couldn't load your saved registration. Check your connection.</Body>
+        <Button title="Try again" onPress={() => { setLoadFailed(false); setAttempt((n) => n + 1); }} />
+      </View>
+    );
+  }
   if (!loaded) return null;
   if (done) {
     return (
@@ -238,6 +333,7 @@ export default function Onboarding() {
             <Input label="Logo URL (optional)" value={d.logoUrl || ''} onChangeText={(v) => set('logoUrl', v)} autoCapitalize="none" />
             <Input label="Instagram handle (optional)" value={d.instagramHandle || ''} onChangeText={(v) => set('instagramHandle', v)} autoCapitalize="none" />
             <Toggle label="I am ready to take custom orders. Only brands that tick this get bespoke gift request emails." value={!!d.acceptsCustomOrders} onChange={(v) => set('acceptsCustomOrders', v)} />
+            <Toggle label="Allow customers to send pre-purchase questions about my products (customer & maker phone numbers stay private)." value={!!d.acceptsCustomerQueries} onChange={(v) => set('acceptsCustomerQueries', v)} />
           </Card>
           <Card style={{ marginBottom: 12 }}>
             <Body style={{ fontWeight: '700', marginBottom: 8 }}>Your websites</Body>
@@ -308,10 +404,11 @@ export default function Onboarding() {
 
         {step === 3 && (
           <Card>
-            <Body muted style={{ fontSize: 12, marginBottom: 8 }}>Payouts are processed within 5 business days of each cycle. Bank details are encrypted and used only for transfers.</Body>
-            <Input label="Account holder name *" value={d.accountName || ''} onChangeText={(v) => set('accountName', v)} />
+            <Body style={{ fontWeight: '700', marginBottom: 4 }}>AES / Fernet Encrypted Banking</Body>
+            <Body muted style={{ fontSize: 12, marginBottom: 8 }}>Payouts are processed within 5 business days of each cycle. Your bank account number, IFSC, and holder name are encrypted at rest and used strictly for transfers.</Body>
+            <Input label={d.hasAccountName && !d.accountName ? 'Account holder name (saved; type to replace)' : 'Account holder name *'} value={d.accountName || ''} onChangeText={(v) => set('accountName', v)} />
             <Input label={d.hasAccountNumber && !d.accountNumber ? 'Account number (saved; type to replace)' : 'Account number *'} value={d.accountNumber || ''} onChangeText={(v) => set('accountNumber', v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={18} />
-            <Input label="IFSC *" value={(d.ifsc || '').toUpperCase()} onChangeText={(v) => set('ifsc', v.toUpperCase())} onEndEditing={lookupIfsc} autoCapitalize="characters" maxLength={11} />
+            <Input label={d.hasIfsc && !d.ifsc ? 'IFSC (saved; type to replace)' : 'IFSC *'} value={(d.ifsc || '').toUpperCase()} onChangeText={(v) => set('ifsc', v.toUpperCase())} onEndEditing={lookupIfsc} autoCapitalize="characters" maxLength={11} />
             {ifscMsg && <Body style={{ color: ifscMsg.ok ? '#2a7' : colors.danger, marginBottom: 8, fontSize: 12 }}>{ifscMsg.msg}</Body>}
             {d.bankName ? <Body muted style={{ marginBottom: 8 }}>Bank: {d.bankName}</Body> : null}
             <ActionButton title={d.cancelledChequeUrl ? 'Replace cancelled cheque' : 'Upload cancelled cheque'} kind="ghost" onPress={pickCheque} loading={busy} />
@@ -324,7 +421,7 @@ export default function Onboarding() {
             {[
               ['Brand', d.brandName], ['Legal name', d.fullLegalName], ['Contact', `${d.contactName || ''} · ${d.contactEmail || ''}`],
               ['Catalogue', METHODS[d.catalogueSource]?.label], ['Warehouses', (d.warehouseCities || []).join(', ')],
-              ['PAN', d.pan], ['GST', d.gst || '—'], ['Bank', `${d.accountName || ''} · ${d.ifsc || ''}`],
+              ['PAN', d.pan], ['GST', d.gst || '—'], ['Bank', `${d.accountName || (d.hasAccountName ? 'Holder saved' : '')} · ${d.ifsc || (d.hasIfsc ? 'IFSC saved' : '')}`],
             ].map(([k, v]) => <View key={k as string} style={{ marginBottom: 6 }}><Body muted style={{ fontSize: 12 }}>{k}</Body><Body>{(v as string) || '—'}</Body></View>)}
           </Card>
           <Card style={{ marginBottom: 12 }}>
@@ -343,7 +440,7 @@ export default function Onboarding() {
           </View>
         </View>
         <View style={{ height: 12 }} />
-        <Button title="Start over" kind="ghost" onPress={async () => { await AsyncStorage.removeItem(DRAFT_KEY); setD(fresh()); go(0); }} />
+        <Button title="Start over" kind="ghost" onPress={async () => { await AsyncStorage.removeItem(DRAFT_KEY); setD((p) => ({ ...fresh(), vendorId: p.vendorId, createdAt: p.createdAt })); go(0); }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

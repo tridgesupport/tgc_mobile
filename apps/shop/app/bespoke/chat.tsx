@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Linking, Pressable, Text, TextInput, View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, Button, EmptyState, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
-import { BespokeMessage, bespokeApi, img } from '../../src/api';
-import { BespokeGate, useFocused } from '../../src/Bespoke';
+import { colors, fonts, Button, EmptyState, ErrorRetry, Skeleton, formatINR, CallBar, useAgoraCall, isUnanswered } from '@tgc/ui';
+import { BespokeMessage, bespokeApi, imgSource } from '../../src/api';
+import { BespokeGate, takeCall, useFocused } from '../../src/Bespoke';
 import { PAD } from '../../src/ui';
 
 export default function BespokeChat() {
@@ -21,10 +21,30 @@ function Thread({ email }: { email: string }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const q = useQuery({
-    queryKey: ['bespoke-chat', email, id, recipient], queryFn: () => bespokeApi.messages(id, recipient),
-    enabled: focused, staleTime: 0, refetchInterval: focused ? 5000 : false,
+  const refresh = useRef(() => {});
+  const phone = useAgoraCall({
+    side: 'customer', refresh: () => refresh.current(),
+    post: (action, callId) => bespokeApi.call(id, recipient, action, callId),
+    ring: { rid: id, recipientId: recipient, from: name || 'The maker' },
   });
+  // A live call keeps being checked after another screen is opened on top.
+  const watching = focused || !!phone.call;
+  const q = useQuery({
+    queryKey: ['bespoke-chat', email, id, recipient],
+    queryFn: async () => {
+      const at = phone.mark();
+      const r = await bespokeApi.messages(id, recipient, !focused);
+      phone.sync(r.call ?? null, at);
+      return r;
+    },
+    enabled: watching, staleTime: 0, refetchInterval: watching ? 5000 : false,
+  });
+  refresh.current = () => { void q.refetch(); };
+  // "Call" on the request screen opens the chat and rings straight away, once the chat has been read.
+  useEffect(() => {
+    if (!q.data || !q.isFetchedAfterMount || !takeCall(recipient)) return;
+    if (q.data.open && !q.data.call) void phone.connect();
+  }, [recipient, q.data, q.isFetchedAfterMount]);
   // Reading the thread marks it read, so the request screen's unread count is out of date.
   useEffect(() => { if (q.data) client.invalidateQueries({ queryKey: ['bespoke'] }); }, [q.data?.messages.length]);
 
@@ -37,10 +57,18 @@ function Thread({ email }: { email: string }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={top + 56}>
-      <Stack.Screen options={{ title: name || 'Chat' }} />
+      <Stack.Screen options={{
+        title: name || 'Chat',
+        headerRight: () => (q.data?.open && !phone.call ? (
+          <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={12} accessibilityRole="button" testID="chat-call">
+            <Text style={s.link}>Call</Text>
+          </Pressable>
+        ) : null),
+      }} />
+      <CallBar state={phone} name={name || 'the maker'} />
       {q.data ? (q.data.messages.length ? (
         // Inverted: the newest message stays in view above the keyboard.
-        <FlatList inverted data={[...q.data.messages].reverse()} keyExtractor={m => m.id} renderItem={({ item }) => <Bubble m={item} />}
+        <FlatList inverted data={[...q.data.messages].reverse()} keyExtractor={m => m.id} renderItem={({ item }) => <Bubble m={item} onCallBack={q.data.open && !phone.call ? () => { void phone.connect(); } : undefined} />}
           contentContainerStyle={{ padding: PAD, gap: 10 }} keyboardShouldPersistTaps="handled" />
       ) : <View style={{ flex: 1 }}><EmptyState text="No messages yet. Say hello." /></View>)
         : <View style={{ flex: 1 }}>{q.error ? <ErrorRetry message={(q.error as Error).message} onRetry={() => q.refetch()} /> : <Skeleton height={60} />}</View>}
@@ -59,14 +87,22 @@ function Thread({ email }: { email: string }) {
   );
 }
 
-function Bubble({ m }: { m: BespokeMessage }) {
+const sentAt = (m: BespokeMessage) => new Date(m.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+function Bubble({ m, onCallBack }: { m: BespokeMessage; onCallBack?: () => void }) {
   const mine = m.sender === 'customer';
   const p = m.kind === 'product' ? m.product : null;
+  if (m.kind === 'call') return (
+    <Text style={[s.time, s.callLine]}>
+      {m.body} · {sentAt(m)}
+      {onCallBack && isUnanswered(m.body) ? <Text style={s.link} onPress={onCallBack} accessibilityRole="button" testID="chat-call-back">{'  '}Call back</Text> : null}
+    </Text>
+  );
   return (
     <View style={[s.bubble, mine ? s.mine : s.theirs]}>
       {p ? (
         <Pressable style={s.product} onPress={() => router.push(`/product/id:${p.id}`)} testID={`chat-product-${p.id}`}>
-          {p.image ? <Image source={{ uri: img('/api/image?url=' + encodeURIComponent(p.image))! }} style={s.thumb} contentFit="cover" /> : null}
+          {p.image ? <Image source={imgSource('/api/image?url=' + encodeURIComponent(p.image))} style={s.thumb} contentFit="contain" /> : null}
           <View style={{ flex: 1 }}>
             <Text style={s.productName}>{p.title}</Text>
             {p.price != null ? <Text style={s.time}>{formatINR(p.price)}</Text> : null}
@@ -76,14 +112,15 @@ function Bubble({ m }: { m: BespokeMessage }) {
       ) : null}
       {m.body ? <Text style={s.body}>{m.body}</Text> : null}
       {m.attachments?.map(a => a.type === 'image' ? (
-        <Pressable key={a.url} onPress={() => Linking.openURL(a.url)}><Image source={{ uri: a.url }} style={s.attach} contentFit="cover" /></Pressable>
+        <Pressable key={a.url} onPress={() => Linking.openURL(a.url)}><Image source={{ uri: a.url }} style={s.attach} contentFit="contain" /></Pressable>
       ) : <Text key={a.url} style={s.link} onPress={() => Linking.openURL(a.url)}>{a.name}</Text>)}
-      <Text style={s.time}>{new Date(m.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Text>
+      <Text style={s.time}>{sentAt(m)}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  callLine: { alignSelf: 'center', textAlign: 'center' },
   bubble: { maxWidth: '85%', borderRadius: 12, padding: 10, gap: 6, borderWidth: 1, borderColor: colors.sand },
   mine: { alignSelf: 'flex-end', backgroundColor: colors.sand },
   theirs: { alignSelf: 'flex-start', backgroundColor: colors.card },

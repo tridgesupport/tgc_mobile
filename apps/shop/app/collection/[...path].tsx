@@ -49,7 +49,7 @@ export default function Collection() {
   );
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: node?.name ?? '' }} />
+      <Stack.Screen options={{ title: node?.name || 'Shop' }} />
       <FlashList
         data={items} numColumns={2} keyExtractor={i => i.slug}
         contentContainerStyle={{ padding: PAD }}
@@ -84,7 +84,10 @@ export default function Collection() {
         }
         ListEmptyComponent={list.isLoading ? <Skeleton height={200} count={2} />
           : list.error ? <ErrorRetry message={(list.error as Error).message} onRetry={list.refetch} />
-          : <EmptyState text={filtering || q ? 'No products match the selected filters.' : 'No gifts here yet.'} />}
+          : filtering || q
+            ? <EmptyState text="No products match the selected filters." action={{ label: 'Clear filters', onPress: () => { setBrands([]); setPrices([]); setQ(''); }, testID: 'collection-empty-clear' }} />
+            : <EmptyState text="No gifts here yet." action={{ label: 'Find a gift', onPress: () => router.navigate('/(tabs)/find'), testID: 'collection-empty-find' }}
+                secondary={{ label: 'Browse the shop', onPress: () => router.navigate('/(tabs)/shop') }} />}
       />
     </View>
   );

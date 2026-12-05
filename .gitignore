@@ -3,3 +3,16 @@ node_modules/
 dist/
 *.log
 .env*
+# Firebase service-account keys are secrets (uploaded to Expo, never committed).
+*firebase-adminsdk*.json
+tgc-notification-*.json
+
+# Local native module build output
+modules/*/android/build/
+
+# Release signing (never commit keys or Firebase config)
+*.jks
+*.pem
+*.p12
+google-services.json
+release/

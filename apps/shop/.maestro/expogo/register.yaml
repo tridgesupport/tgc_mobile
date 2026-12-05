@@ -1,6 +1,17 @@
 # Needs -e E2E_EMAIL=... -e E2E_PASSWORD=...
 appId: host.exp.exponent
 ---
+# First run shows the welcome tour over Home: skip it when it is there.
+- extendedWaitUntil:
+    visible: "(Skip|Account)"
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: "welcome-skip"
+    commands:
+      - tapOn:
+          id: "welcome-skip"
 - tapOn: "Account"
 - tapOn: "Sign in or create account"
 - tapOn:

@@ -1,5 +1,16 @@
 appId: host.exp.exponent
 ---
+# First run shows the welcome tour over Home: skip it when it is there.
+- extendedWaitUntil:
+    visible: "(Skip|Account)"
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: "welcome-skip"
+    commands:
+      - tapOn:
+          id: "welcome-skip"
 - extendedWaitUntil:
     visible: "Account"
     timeout: 20000

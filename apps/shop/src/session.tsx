@@ -3,18 +3,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi, cartApi, wishApi, loadToken, setToken, LIVE, User, Card, CartData, CartOp, ServerLine, WishData } from './api';
 import { useSynced } from './synced';
+import { registerPush, unregisterPush } from './push';
 
 type AuthCtx = { user: User | null; loading: boolean; signIn: (t: string, u: User) => Promise<void>; signOut: () => Promise<void>; updateUser: (p: Partial<User>) => void };
 const Auth = createContext<AuthCtx>(null!);
 export const useAuth = () => useContext(Auth);
 
 /** `custom` lists what is inside a hamper. A device-only hamper has a `custom-` key; a saved one comes from the account. */
-export type CartLine = { key: string; slug: string; variantId?: string; name: string; brand: string; price: number | null; image: string | null; qty: number; variant?: string; custom?: string[]; soldOut?: boolean };
+export type CartLine = { key: string; slug: string; variantId?: string; name: string; brand: string; price: number | null; image: string | null; qty: number; minOrderQty?: number; variant?: string; custom?: string[]; soldOut?: boolean };
 export const lineKey = (slug: string, variantId = '') => `${slug}|${variantId}`;
 export const MAX_QTY = 5;
+export const maxQtyFor = (moq = 1) => (moq > 1 ? Math.min(500, Math.max(MAX_QTY, moq * 10)) : MAX_QTY);
 type CartCtx = {
   lines: CartLine[]; count: number; total: number; loading: boolean; error: Error | null; retry: () => void;
-  add: (c: Card, qty?: number, opts?: { variant?: string; variantId?: string; price?: number; custom?: string[] }) => void;
+  add: (c: Card, qty?: number, opts?: { variant?: string; variantId?: string; price?: number; minOrderQty?: number; custom?: string[] }) => void;
   setQty: (key: string, qty: number) => void; remove: (key: string) => void; clear: () => void;
 };
 const Cart = createContext<CartCtx>(null!);
@@ -32,11 +34,16 @@ export type Order = {
   address: Address; giftMessage?: string; payment: string; paymentId: string; tracking?: string;
 };
 export type Notice = { id: string; at: number; title: string; body: string; read: boolean; href?: string };
-type Data = { orders: Order[]; addresses: Address[]; notices: Notice[] };
+/** The AI hamper being pictured, kept so it is still watched after a restart. */
+export type PendingHamper = { batchId: string; email: string | null; at: number };
+type Data = { orders: Order[]; addresses: Address[]; notices: Notice[]; pendingHamper?: PendingHamper | null };
 type DataCtx = Data & {
   addAddress: (a: Omit<Address, 'id'>) => Address; removeAddress: (id: string) => void;
   placeOrder: (o: Omit<Order, 'id' | 'createdAt' | 'status'>) => Order; cancelOrder: (id: string) => void;
   markRead: (id?: string) => void; unread: number;
+  trackHamper: (p: PendingHamper) => void;
+  /** Stops watching; a notice, if given, goes into the inbox once. */
+  finishHamper: (notice: Omit<Notice, 'at' | 'read'> | null) => void;
   deleteAccount: () => Promise<void>;
 };
 const DataC = createContext<DataCtx>(null!);
@@ -45,11 +52,11 @@ const EMPTY: Data = { orders: [], addresses: [], notices: [] };
 
 const CART_KEY = 'tgc_shop_cart', WISH_KEY = 'tgc_shop_wish', DATA_KEY = 'tgc_shop_data', USER_KEY = 'tgc_shop_user';
 const uid = () => Math.random().toString(36).slice(2, 8).toUpperCase();
-const clamp = (n: number) => Math.max(1, Math.min(MAX_QTY, n));
+const clamp = (n: number, moq = 1) => Math.max(Math.max(1, moq), Math.min(maxQtyFor(moq), n));
 
 const fromServer = (l: ServerLine): CartLine => ({
   key: lineKey(l.slug, l.variantId), slug: l.slug, variantId: l.variantId, name: l.name, brand: l.brand, price: l.price, image: l.image, qty: l.qty,
-  variant: l.variant ?? undefined, custom: l.hamper ? l.parts : undefined, soldOut: l.soldOut,
+  minOrderQty: l.minOrderQty ?? 1, variant: l.variant ?? undefined, custom: l.hamper ? l.parts : undefined, soldOut: l.soldOut,
 });
 const sameLine = (a: ServerLine, b: { slug: string; variantId: string }) => a.slug === b.slug && a.variantId === b.variantId;
 
@@ -84,12 +91,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(async (t: string, u: User) => {
     await setToken(t).catch(() => {}); setUser(u);
     if (!LIVE) await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
-    setData(d => d.notices.length ? d : { ...d, notices: [{ id: uid(), at: Date.now(), title: 'Welcome to The Gift Collective', body: 'Free delivery on orders above ₹3,000.', read: false }] });
+    // Demo only: live notices come from the server, and live delivery is priced at checkout (no free threshold).
+    if (!LIVE) setData(d => d.notices.length ? d : { ...d, notices: [{ id: uid(), at: Date.now(), title: 'Welcome to The Gift Collective', body: 'Free delivery on orders above ₹3,000.', read: false }] });
   }, []);
+  useEffect(() => { if (LIVE && user?.id) void registerPush(); }, [user?.id]);
   const signOut = useCallback(async () => {
+    // While still signed in, so this phone stops ringing for this account.
+    await unregisterPush();
     try { await authApi.logout(); } catch { /* token may be gone */ }
     await setToken(null).catch(() => {}); await AsyncStorage.removeItem(USER_KEY); setUser(null);
-    if (LIVE) { setLines([]); setSlugs([]); client.removeQueries({ queryKey: ['cart'] }); client.removeQueries({ queryKey: ['wish'] }); }
+    // The next person on this phone must not see this account's hamper notices.
+    setData(d => ({ ...d, pendingHamper: null, notices: d.notices.filter(n => !n.id.startsWith('hamper-')) }));
+    if (LIVE) { setLines([]); setSlugs([]); client.removeQueries({ queryKey: ['cart'] }); client.removeQueries({ queryKey: ['wish'] }); client.removeQueries({ queryKey: ['orders'] }); client.removeQueries({ queryKey: ['addresses'] }); }
   }, [client]);
   const updateUser = useCallback((p: Partial<User>) => setUser(u => { if (!u) return u; const n = { ...u, ...p }; AsyncStorage.setItem(USER_KEY, JSON.stringify(n)); return n; }), []);
 
@@ -120,24 +133,34 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       loading: remoteCart.loading, error: remoteCart.error, retry: remoteCart.refresh,
       add: (c, qty = 1, o) => {
         const variantId = o?.variantId ?? '';
+        const moq = Math.max(1, o?.minOrderQty ?? c.minOrderQty ?? 1);
         if (synced && !o?.custom) {
-          const line: ServerLine = { slug: c.slug, variantId, name: c.name, brand: c.brand, image: c.image?.url ?? null, qty: 1, path: c.path, hamper: false, variant: o?.variant ?? null, parts: [], price: o?.price ?? c.price, soldOut: false };
-          // The server adds one at a time.
-          for (let i = 0; i < qty; i++) change({ op: 'add', slug: c.slug, variantId }, ls => ls.some(l => sameLine(l, line))
-            ? ls.map(l => sameLine(l, line) ? { ...l, qty: clamp(l.qty + 1) } : l) : [...ls, line]);
+          const existing = server.find(l => l.slug === c.slug && l.variantId === variantId);
+          const nextQty = existing ? clamp(existing.qty + 1, moq) : moq;
+          const line: ServerLine = { slug: c.slug, variantId, name: c.name, brand: c.brand, image: c.image?.url ?? null, qty: moq, minOrderQty: moq, path: c.path, hamper: false, variant: o?.variant ?? null, parts: [], price: o?.price ?? c.price, soldOut: false };
+          change({ op: 'add', slug: c.slug, variantId }, ls => ls.some(l => sameLine(l, line))
+            ? ls.map(l => sameLine(l, line) ? { ...l, qty: nextQty } : l) : [...ls, line]);
           return;
         }
         setLines(ls => {
           const key = o?.custom ? `custom-${uid()}` : lineKey(c.slug, variantId);
           const hit = ls.find(l => l.key === key);
-          if (hit) return ls.map(l => l.key === key ? { ...l, qty: clamp(l.qty + qty) } : l);
-          return [...ls, { key, slug: c.slug, variantId, name: c.name, brand: c.brand, price: o?.price ?? c.price, image: c.image?.url ?? null, qty, variant: o?.variant, custom: o?.custom }];
+          if (hit) return ls.map(l => l.key === key ? { ...l, qty: clamp(l.qty + qty, l.minOrderQty ?? moq) } : l);
+          return [...ls, { key, slug: c.slug, variantId, name: c.name, brand: c.brand, price: o?.price ?? c.price, image: c.image?.url ?? null, qty: clamp(qty, moq), minOrderQty: moq, variant: o?.variant, custom: o?.custom }];
         });
       },
       setQty: (key, qty) => {
         const l = savedLine(key);
-        if (l) change({ op: 'qty', slug: l.slug, variantId: l.variantId, qty: clamp(qty) }, ls => ls.map(x => sameLine(x, l) ? { ...x, qty: clamp(qty) } : x));
-        else setLines(ls => ls.map(x => x.key === key ? { ...x, qty: clamp(qty) } : x));
+        const local = lines.find(x => x.key === key);
+        const moq = l?.minOrderQty ?? local?.minOrderQty ?? 1;
+        if (qty < moq) {
+          if (l) change({ op: 'remove', slug: l.slug, variantId: l.variantId }, ls => ls.filter(x => !sameLine(x, l)));
+          else setLines(ls => ls.filter(x => x.key !== key));
+          return;
+        }
+        const next = clamp(qty, moq);
+        if (l) change({ op: 'qty', slug: l.slug, variantId: l.variantId, qty: next }, ls => ls.map(x => sameLine(x, l) ? { ...x, qty: next } : x));
+        else setLines(ls => ls.map(x => x.key === key ? { ...x, qty: next } : x));
       },
       remove: key => {
         const l = savedLine(key);
@@ -176,6 +199,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     },
     cancelOrder: id => setData(d => ({ ...d, orders: d.orders.map(o => o.id === id && o.status === 'confirmed' ? { ...o, status: 'cancelled' } : o) })),
     markRead: id => setData(d => ({ ...d, notices: d.notices.map(n => !id || n.id === id ? { ...n, read: true } : n) })),
+    trackHamper: p => setData(d => ({ ...d, pendingHamper: p })),
+    finishHamper: notice => setData(d => ({
+      ...d, pendingHamper: null,
+      notices: notice && !d.notices.some(n => n.id === notice.id) ? [{ ...notice, at: Date.now(), read: false }, ...d.notices] : d.notices,
+    })),
     deleteAccount: async () => { setData(EMPTY); setLines([]); setSlugs([]); await signOut(); await AsyncStorage.multiRemove([CART_KEY, WISH_KEY, DATA_KEY, USER_KEY]); },
   }), [data, signOut]);
 

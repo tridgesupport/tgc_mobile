@@ -13,7 +13,7 @@ export default function YourHampers() {
     <ScrollView contentContainerStyle={{ padding: PAD, paddingBottom: 40 }}>
       {!user ? <Button title="Sign in to see your hampers" onPress={() => router.push('/login')} />
         : list.data ? (list.data.length ? list.data.map(h => <HamperCard key={h.id} h={h} />)
-          : <EmptyState text="No hampers yet. Use Find a gift and we will design three for you." />)
+          : <EmptyState text="No hampers yet. Use Find a gift and we will design one for you." />)
         : list.error ? <ErrorRetry message={(list.error as Error).message} onRetry={() => list.refetch()} />
         : <Skeleton height={220} count={2} />}
     </ScrollView>

@@ -5,10 +5,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, Button, Badge, EmptyState, formatINR } from '@tgc/ui';
 import { PAD } from '../../src/ui';
 import { OrderStatus, useData } from '../../src/session';
+import { LIVE } from '../../src/api';
+import LiveOrder from '../../src/live/LiveOrder';
 
 const STEPS: { s: OrderStatus; label: string }[] = [{ s: 'confirmed', label: 'Confirmed' }, { s: 'packed', label: 'Packed by maker' }, { s: 'shipped', label: 'Shipped' }, { s: 'delivered', label: 'Delivered' }];
 
-export default function OrderScreen() {
+function DemoOrder() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
   const { orders, cancelOrder } = useData();
   const o = orders.find(x => x.id === id);
@@ -52,6 +54,8 @@ export default function OrderScreen() {
     </ScrollView>
   );
 }
+
+export default LIVE ? LiveOrder : DemoOrder;
 
 const s = StyleSheet.create({
   thanks: { alignItems: 'center', gap: 4, paddingVertical: 12 },

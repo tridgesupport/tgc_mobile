@@ -64,8 +64,17 @@ export function Skeleton({ height = 72, count = 4 }: { height?: number; count?: 
   return <View style={{ padding: 16, gap: 12 }}>{Array.from({ length: count }, (_, i) => <View key={i} style={[s.skel, { height }]} />)}</View>;
 }
 
-export function EmptyState({ text }: { text: string }) {
-  return <View style={{ padding: 32, alignItems: 'center' }}><Body muted style={{ textAlign: 'center' }}>{text}</Body></View>;
+type EmptyAction = { label: string; onPress: () => void; testID?: string };
+
+/** A quiet "nothing here" message, optionally with a next step so a new user is never stuck. */
+export function EmptyState({ text, action, secondary }: { text: string; action?: EmptyAction; secondary?: EmptyAction }) {
+  return (
+    <View style={{ padding: 32, alignItems: 'center', gap: 12 }}>
+      <Body muted style={{ textAlign: 'center' }}>{text}</Body>
+      {action ? <Button title={action.label} onPress={action.onPress} testID={action.testID} style={{ alignSelf: 'stretch' }} /> : null}
+      {secondary ? <Button title={secondary.label} kind="ghost" onPress={secondary.onPress} testID={secondary.testID} style={{ alignSelf: 'stretch' }} /> : null}
+    </View>
+  );
 }
 
 export function ErrorRetry({ message, onRetry }: { message?: string; onRetry: () => void }) {
@@ -80,7 +89,7 @@ export function ErrorRetry({ message, onRetry }: { message?: string; onRetry: ()
 export function ProductImage({ uri, size = 56 }: { uri?: string | null; size?: number }) {
   return (
     <Image
-      source={uri ? { uri } : undefined} cachePolicy="disk" contentFit="cover" transition={150}
+      source={uri ? { uri } : undefined} cachePolicy="disk" contentFit="contain" transition={150}
       style={{ width: size, height: size, borderRadius: 6, backgroundColor: colors.sand }}
     />
   );

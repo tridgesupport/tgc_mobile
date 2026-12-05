@@ -42,10 +42,10 @@ export function ToastHost() {
   return <View pointerEvents="none" style={s.toast}><Text style={s.toastText}>{msg}</Text></View>;
 }
 
-export function SearchBar({ value, onChangeText, placeholder = 'Search' }: { value: string; onChangeText: (t: string) => void; placeholder?: string }) {
+export function SearchBar({ value, onChangeText, placeholder = 'Search', inputRef, testID }: { value: string; onChangeText: (t: string) => void; placeholder?: string; inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>; testID?: string }) {
   return (
     <TextInput
-      value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted}
+      ref={inputRef} testID={testID} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted}
       autoCapitalize="none" autoCorrect={false} clearButtonMode="while-editing" style={s.search}
     />
   );

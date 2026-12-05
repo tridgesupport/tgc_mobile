@@ -1,0 +1,11 @@
+node_modules/
+.expo/
+dist/
+*.log
+.env*
+apps/shop/android/
+apps/shop/ios/
+apps/store/android/
+apps/store/ios/
+apps/shop/.maestro/shots/
+hs_err_pid*.log
