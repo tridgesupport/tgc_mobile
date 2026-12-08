@@ -1,7 +1,7 @@
 // Audio calls in a bespoke chat, shared by both apps: ringing pushes, joining Agora and the call bar.
 // Mirrors gift-collective/components/BespokeCall.tsx.
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Modal, PermissionsAndroid, Platform, StyleSheet, Text, TurboModuleRegistry, Vibration, View } from 'react-native';
+import { Alert, AppState, Modal, PermissionsAndroid, Platform, StyleSheet, Text, TurboModuleRegistry, Vibration, View } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
@@ -24,7 +24,7 @@ const PUSH_TASK = 'tgc-call-push';
 // Created natively by plugins/withCallChannel.js, with the phone's ringtone.
 const CHANNEL = 'incoming_calls';
 const SETUP_KEY = 'tgc_call_setup_seen';
-const MIC_BLOCKED = 'We could not use your microphone. Allow microphone access in your phone settings, then try again.';
+const MIC_BLOCKED = 'Calls need your microphone. Try again to allow it, or turn on microphone access in your phone settings.';
 const FAILED = 'The call could not be connected. Please try again.';
 
 // Native modules that Expo Go does not have: loaded only when used.
@@ -270,8 +270,21 @@ export function LockGuard() {
 
 type Session = { callId: string; engine: IRtcEngine | null };
 
-async function allowMic() {
+// Shown before Android's own prompt (Play's disclosure and consent rule). Keep it true: calls are not recorded.
+function agreeToMic(side: 'customer' | 'maker') {
+  const other = side === 'customer' ? 'maker' : 'customer';
+  return new Promise<boolean>(resolve => Alert.alert(
+    'Microphone use',
+    `The Gift Collective uses your microphone for audio calls with your ${other}. During a call, your voice is sent through our calling provider, Agora. Calls are not recorded or transcribed.`,
+    [{ text: 'Not now', style: 'cancel', onPress: () => resolve(false) }, { text: 'Agree', onPress: () => resolve(true) }],
+    { cancelable: false },
+  ));
+}
+
+async function allowMic(side: 'customer' | 'maker') {
   if (Platform.OS !== 'android') return true;
+  if (await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO)) return true;
+  if (!(await agreeToMic(side))) return false;
   return (await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO)) === PermissionsAndroid.RESULTS.GRANTED;
 }
 
@@ -334,7 +347,7 @@ export function useAgoraCall({ side, post, refresh, ring }: {
     setError('');
     if (answering) cancelRinging(answering.id);
     try {
-      if (!(await allowMic())) { setError(MIC_BLOCKED); return; }
+      if (!(await allowMic(side))) { setError(MIC_BLOCKED); return; }
       version.current++;
       let r: Awaited<ReturnType<CallPost>>;
       try {
