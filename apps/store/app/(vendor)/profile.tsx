@@ -3,7 +3,7 @@ import { Alert, ScrollView, Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth } from '@tgc/core';
-import { ActionButton, Body, Button, Card, ErrorRetry, Input, Section, Skeleton, Title } from '@tgc/ui';
+import { ActionButton, Body, Button, Card, ErrorRetry, Input, Section, Skeleton, Title, LegalLinks } from '@tgc/ui';
 
 const KEYS = [
   'contact_name', 'contact_phone', 'notify_email', 'brand_name', 'full_legal_name', 'logo_url', 'instagram_handle',
@@ -175,6 +175,7 @@ export default function Profile() {
           <ActionButton title="Permanently delete" kind="danger" disabled={reason.trim().length < 3} loading={del.isPending} onPress={() => del.mutate()} />
         </>
       )}
+      <LegalLinks />
     </ScrollView>
   );
 }

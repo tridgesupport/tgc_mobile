@@ -25,6 +25,7 @@ export const catalogue = {
 const accounts = new Map<string, { user: User; password: string }>();
 let n = 1;
 export const authApi = {
+  deleteAccount: async () => wait({ ok: true as const }),
   login: async (email: string, password: string) => {
     const a = accounts.get(email.toLowerCase());
     if (a && a.password !== password) throw new MockError('Incorrect email or password.', 401);

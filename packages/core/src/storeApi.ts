@@ -50,11 +50,15 @@ export const storeApi = {
   bespokeDecline: (v: string, rid: string) => request(`/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/decline`, { method: 'POST', body: {} }),
   /** `peek` reads without marking the thread read. */
   bespokeMessages: (v: string, rid: string, peek = false) =>
-    request<{ messages: any[]; open: boolean; title: string; request_id: string; call: BespokeCallView | null }>(
+    request<{ messages: any[]; open: boolean; blockedBy?: string | null; title: string; request_id: string; call: BespokeCallView | null }>(
       `/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/messages${peek ? '?peek=true' : ''}`),
   bespokeCall: (v: string, rid: string, action: 'start' | 'accept' | 'decline' | 'end', callId?: string) =>
     request<{ call: BespokeCallView | null; agora?: { appId: string; channel: string; uid: number; token: string } | null }>(
       `/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/call`, { method: 'POST', body: { action, callId } }),
+  bespokeBlock: (v: string, rid: string, blocked: boolean) =>
+    request(`/api/vendors/${v}/bespoke/${encodeURIComponent(rid)}/block`, { method: 'POST', body: { blocked } }),
+  report: (v: string, body: { targetType: 'conversation' | 'message' | 'ai_result' | 'ai_hamper' | 'ai_text'; targetId: string; reason: string; note?: string; recipientId?: string }) =>
+    request(`/api/vendors/${v}/report`, { method: 'POST', body }),
   bespokeSend: (v: string, rid: string, body: string, files: { uri: string; name: string; type: string }[] = []) => {
     const form = new FormData();
     form.append('body', body);

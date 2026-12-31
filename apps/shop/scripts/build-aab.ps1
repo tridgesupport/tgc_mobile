@@ -10,7 +10,8 @@ $sdk   = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCA
 $cmake = Join-Path $sdk 'cmake\3.31.6'
 
 # Java 17+ from Android Studio, not the JDK 23 on PATH.
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:JAVA_HOME = (Get-Item 'C:\Program Files\Android\Android Studio*\jbr' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+if (-not $env:JAVA_HOME) { throw 'Android Studio (its jbr folder) was not found' }
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 # Production API, same values as the "production" profile in eas.json.

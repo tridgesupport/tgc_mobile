@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth } from '@tgc/core';
-import { ActionButton, Body, Button, CallBar, ErrorRetry, Input, ProductImage, Row, Skeleton, colors, useAgoraCall, isUnanswered } from '@tgc/ui';
+import { ActionButton, Body, Button, CallBar, ErrorRetry, Input, ProductImage, Row, Skeleton, colors, useAgoraCall, isUnanswered, SafetySheet } from '@tgc/ui';
 
 export default function Thread() {
   const { rid } = useLocalSearchParams<{ rid: string }>();
@@ -16,6 +16,8 @@ export default function Thread() {
   const { bottom } = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [creating, setCreating] = useState(false);
+  // null: closed; '' : the conversation; otherwise one message.
+  const [report, setReport] = useState<string | null>(null);
   const [pt, setPt] = useState('');
   const [pd, setPd] = useState('');
   const [pp, setPp] = useState('');
@@ -87,10 +89,17 @@ export default function Thread() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{
         title: d.title || 'Bespoke chat',
-        headerRight: () => (d.open && !phone.call ? (
-          <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={12} accessibilityRole="button" testID="chat-call">
-            <Body style={{ color: colors.gold, fontWeight: '600' }}>Call</Body>
-          </Pressable>
+        headerRight: () => (!phone.call ? (
+          <View style={{ flexDirection: 'row', gap: 20 }}>
+            <Pressable onPress={() => setReport('')} hitSlop={10} accessibilityRole="button" testID="chat-report">
+              <Body muted>Report</Body>
+            </Pressable>
+            {d.open ? (
+              <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={10} accessibilityRole="button" testID="chat-call">
+                <Body style={{ color: colors.gold, fontWeight: '600' }}>Call</Body>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null),
       }} />
       <CallBar state={phone} name="the customer" />
@@ -113,8 +122,9 @@ export default function Thread() {
               ) : null}
             </View>
           );
+          // Long-press a customer's message to report it.
           return (
-            <View style={{
+            <Pressable onLongPress={mine ? undefined : () => setReport(item.id)} testID={`chat-message-${item.sender}`} style={{
               alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', borderRadius: 12, padding: 10,
               backgroundColor: mine ? colors.ink : colors.card, borderWidth: 1, borderColor: colors.sand,
             }}>
@@ -124,7 +134,7 @@ export default function Thread() {
                 a.type?.startsWith('image')
                   ? <ProductImage key={a.url} uri={a.url} size={140} />
                   : <Body key={a.url} muted>{a.name}</Body>)}
-            </View>
+            </Pressable>
           );
         }}
       />
@@ -148,8 +158,17 @@ export default function Thread() {
           </Row>
         </View>
       ) : (
-        <Body muted style={{ padding: 16, textAlign: 'center' }}>This conversation is closed.</Body>
+        <Body muted style={{ padding: 16, paddingBottom: bottom + 16, textAlign: 'center' }} testID="chat-closed">
+          {d.blockedBy === 'maker' ? 'You blocked this conversation. Tap Report to unblock.' : d.blockedBy ? 'This conversation is blocked.' : 'This conversation is closed.'}
+        </Body>
       )}
+      <SafetySheet visible={report !== null} onClose={() => setReport(null)}
+        title={report ? 'Report message' : undefined}
+        onReport={(reason, note) => storeApi.report(vid, { targetType: report ? 'message' : 'conversation', targetId: report || rid, recipientId: rid, reason, note })}
+        block={report ? undefined : {
+          blockedBy: d.blockedBy ?? null, me: 'maker', name: 'the customer',
+          set: async blocked => { await storeApi.bespokeBlock(vid, rid, blocked); await q.refetch(); },
+        }} />
     </KeyboardAvoidingView>
   );
 }

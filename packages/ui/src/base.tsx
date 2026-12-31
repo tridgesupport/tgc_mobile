@@ -13,8 +13,8 @@ export const fonts = { serif: 'CormorantGaramond_600SemiBold', sans: 'Jost_400Re
 export function Title({ children, style }: { children: React.ReactNode; style?: object }) {
   return <Text style={[s.title, style]}>{children}</Text>;
 }
-export function Body({ children, muted, style, numberOfLines }: { children: React.ReactNode; muted?: boolean; style?: object; numberOfLines?: number }) {
-  return <Text numberOfLines={numberOfLines} style={[s.body, muted && { color: colors.muted }, style]}>{children}</Text>;
+export function Body({ children, muted, style, numberOfLines, testID }: { children: React.ReactNode; muted?: boolean; style?: object; numberOfLines?: number; testID?: string }) {
+  return <Text testID={testID} numberOfLines={numberOfLines} style={[s.body, muted && { color: colors.muted }, style]}>{children}</Text>;
 }
 
 export function Button({ title, onPress, kind = 'primary', loading, disabled, style, testID }: {

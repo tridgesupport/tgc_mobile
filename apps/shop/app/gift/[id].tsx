@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { ScrollView, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { colors, fonts, formatINR, Button, Body, EmptyState, ErrorRetry, Skeleton } from '@tgc/ui';
-import { ApiError, briefApi, Composition, LIVE } from '../../src/api';
+import { colors, fonts, formatINR, Button, Body, EmptyState, ErrorRetry, Skeleton, ReportLink } from '@tgc/ui';
+import { ApiError, briefApi, Composition, LIVE, safetyApi } from '../../src/api';
 import { SignInPrompt } from '../../src/live/SignInPrompt';
 import { ProductTile, PAD } from '../../src/ui';
 import { useAuth, useCart } from '../../src/session';
@@ -66,6 +66,7 @@ function Composed({ gift }: { gift: Composition }) {
           },
         })} testID="gift-ask-maker" />
       </View>
+      <ReportLink onReport={(reason, note) => safetyApi.report({ targetType: 'ai_result', targetId: gift.title.slice(0, 200), reason, note })} />
     </ScrollView>
   );
 }

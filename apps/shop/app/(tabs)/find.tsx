@@ -3,8 +3,8 @@ import { ScrollView, FlatList, View, Text, TextInput, Pressable, StyleSheet, Act
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { colors, fonts, Button, formatINR } from '@tgc/ui';
-import { api, ApiError, imgSource, LIVE } from '../../src/api';
+import { colors, fonts, Button, formatINR, ReportLink } from '@tgc/ui';
+import { api, ApiError, imgSource, LIVE, safetyApi } from '../../src/api';
 import { findApi } from '../../src/mock/api';
 import { PAD } from '../../src/ui';
 import {
@@ -234,6 +234,10 @@ export default function Find() {
               <Text style={s.eyebrow}>{cards.length} {cards.length === 1 ? 'recommendation' : 'recommendations'}</Text>
               <View style={s.grid}>{cards.map(renderCard)}</View>
             </View>
+          ) : null}
+          {msg.kind === 'gifts' ? (
+            <ReportLink onReport={(reason, note) => safetyApi.report({ targetType: 'ai_result', targetId: msg.id, reason,
+              note: [note, `Shown: ${msg.intro} ${cards.map(c => c.title).join(', ')}`].filter(Boolean).join(' | ') })} />
           ) : null}
           {msg.kind === 'gifts' && isLatest && chips ? (
             <View>

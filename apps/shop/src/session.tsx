@@ -204,7 +204,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       ...d, pendingHamper: null,
       notices: notice && !d.notices.some(n => n.id === notice.id) ? [{ ...notice, at: Date.now(), read: false }, ...d.notices] : d.notices,
     })),
-    deleteAccount: async () => { setData(EMPTY); setLines([]); setSlugs([]); await signOut(); await AsyncStorage.multiRemove([CART_KEY, WISH_KEY, DATA_KEY, USER_KEY]); },
+    // The server first: if it fails, nothing on the phone is cleared and the user is told.
+    deleteAccount: async () => { await authApi.deleteAccount(); setData(EMPTY); setLines([]); setSlugs([]); await signOut(); await AsyncStorage.multiRemove([CART_KEY, WISH_KEY, DATA_KEY, USER_KEY]); },
   }), [data, signOut]);
 
   return <Auth.Provider value={{ user, loading, signIn, signOut, updateUser }}><DataC.Provider value={dataCtx}><Cart.Provider value={cart}><WishC.Provider value={wish}>{children}</WishC.Provider></Cart.Provider></DataC.Provider></Auth.Provider>;
