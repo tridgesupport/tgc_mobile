@@ -6,7 +6,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast, storeApi, useAuth, type CropRect, type NewVideoProduct, type VideoJob, type VideoOptions } from '@tgc/core';
 import {
-  ActionButton, Badge, Body, Button, Card, CropModal, CroppedThumb, ErrorRetry, ImagePickGrid, Input, Row, Section, Skeleton, colors,
+  ActionButton, Badge, Body, Button, Card, CropModal, CroppedThumb, ErrorRetry, ImagePickGrid, Input, Row, ReportLink, Section, Skeleton, colors,
 } from '@tgc/ui';
 
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -200,6 +200,9 @@ function Job({ vid, jobId }: { vid: string; jobId: string }) {
       {j.status === 'ready' ? (
         <View style={{ marginTop: 12, gap: 12 }}>
           {j.error ? <Body muted>{j.error}</Body> : null}
+          {suggestions.length ? (
+            <ReportLink label="Report these AI suggestions" onReport={(reason, note) => storeApi.report(vid, { targetType: 'ai_text', targetId: jobId, reason, note })} />
+          ) : null}
           {suggestions.length ? <Button title={`Start from ${suggestions.length} AI suggestions`} kind="ghost" onPress={applySuggestions} /> : null}
           {drafts.length > 1 ? (
             <Pressable

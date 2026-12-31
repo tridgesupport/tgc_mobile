@@ -90,6 +90,7 @@ const liveAuth = {
   register: (name: string, email: string, password: string) => api<{ token: string; user: User }>('/api/m/auth/register', { body: { name, email, password } }),
   me: () => api<{ user: User }>('/api/m/auth/me'),
   logout: () => api<{ ok: true }>('/api/m/auth/logout', { method: 'POST', body: {} }),
+  deleteAccount: () => api<{ ok: true }>('/api/m/auth/delete-account', { method: 'POST', body: {} }),
   forgot: (email: string) => api<{ ok: true }>('/api/m/auth/forgot', { body: { email, app: true } }),
   reset: (email: string, token: string, password: string) => api<{ ok: true }>('/api/m/auth/reset', { body: { email, token, password } }),
   otpSend: (phone: string) => api<{ ok: true }>('/api/m/auth/otp-send', { body: { phone } }),
@@ -191,7 +192,7 @@ export const bespokeApi = {
   cancel: (id: string) => api<{ ok: true }>(bespokePath(id), { body: { action: 'cancel' } }),
   /** `peek` reads without marking the thread read. */
   messages: (id: string, recipient: string, peek = false) =>
-    api<{ messages: BespokeMessage[]; open: boolean; call: CallView | null }>(`${messagesPath(id)}?recipient=${encodeURIComponent(recipient)}${peek ? '&peek=1' : ''}`),
+    api<{ messages: BespokeMessage[]; open: boolean; blockedBy?: string | null; call: CallView | null }>(`${messagesPath(id)}?recipient=${encodeURIComponent(recipient)}${peek ? '&peek=1' : ''}`),
   call: (id: string, recipient: string, action: CallAction, callId?: string) =>
     api<{ call: CallView | null; agora?: AgoraJoin | null }>(`${bespokePath(id)}/call`, { body: { recipient, action, callId } }),
   send: (id: string, recipient: string, text: string) => {
@@ -200,6 +201,12 @@ export const bespokeApi = {
     form.append('body', text);
     return api<{ ok: true }>(messagesPath(id), { body: form });
   },
+  block: (id: string, recipient: string, blocked: boolean) => api<{ ok: true }>(`${bespokePath(id)}/block`, { body: { recipient, blocked } }),
+};
+
+export const safetyApi = {
+  report: (body: { targetType: 'conversation' | 'message' | 'ai_result' | 'ai_hamper' | 'ai_text'; targetId: string; reason: string; note?: string; requestId?: string; recipientId?: string }) =>
+    api<{ ok: true }>('/api/m/report', { body }),
 };
 
 // Push tokens let a call ring this phone when the app is closed.

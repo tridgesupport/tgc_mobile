@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { storeApi, useAuth } from '@tgc/core';
-import { Body, Button, Input, Title, colors } from '@tgc/ui';
+import { Body, Button, Input, Title, colors, LegalLinks } from '@tgc/ui';
 
 type Mode = 'password' | 'code' | 'link';
 const TABS: { key: Mode; label: string }[] = [
@@ -88,6 +88,7 @@ export default function Login() {
         <View style={{ height: 16 }} />
         {mode === 'password' && <Button title="Forgot password?" kind="ghost" onPress={() => router.push('/forgot')} />}
         <Button title="New vendor? Create an account" kind="ghost" onPress={() => router.push('/register-account')} />
+        <LegalLinks agree />
       </ScrollView>
     </KeyboardAvoidingView>
   );

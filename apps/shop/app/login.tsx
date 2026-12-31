@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View, StyleSheet, Pressable } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { colors, fonts, Button, Input, Body, Segmented } from '@tgc/ui';
+import { colors, fonts, Button, Input, Body, Segmented, LegalLinks } from '@tgc/ui';
 import { authApi, User } from '../src/api';
 import { parseLink } from '../src/links';
 import { PAD } from '../src/ui';
@@ -138,6 +138,7 @@ export default function Login() {
       <Pressable onPress={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setInfo(''); }} testID="toggle-mode">
         <Body muted style={{ textAlign: 'center', marginTop: 8 }}>{mode === 'login' ? 'New here? Create an account' : 'Have an account? Sign in'}</Body>
       </Pressable>
+      <LegalLinks agree />
     </ScrollView>
   );
 }

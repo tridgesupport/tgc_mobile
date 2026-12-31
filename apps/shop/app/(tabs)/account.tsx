@@ -3,7 +3,7 @@ import { ScrollView, View, Text, Pressable, StyleSheet, Alert } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, Button, Body, Input } from '@tgc/ui';
+import { colors, fonts, Button, Body, Input, LegalLinks } from '@tgc/ui';
 import { PAD } from '../../src/ui';
 import { LIVE } from '../../src/api';
 import { useOrders } from '../../src/live/queries';
@@ -29,9 +29,9 @@ export default function Account() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
 
-  const confirmDelete = () => Alert.alert('Delete account?', 'This removes your orders, addresses and saved items from this device.', [
+  const confirmDelete = () => Alert.alert('Delete account?', 'This permanently deletes your account, saved addresses, cart and wishlist. Order records are kept as the law requires.', [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: () => { deleteAccount(); } },
+    { text: 'Delete', style: 'destructive', onPress: () => { deleteAccount().catch((e: Error) => Alert.alert('Could not delete your account', e.message)); } },
   ]);
 
   return (
@@ -62,6 +62,7 @@ export default function Account() {
               <Row icon="log-out-outline" label="Sign out" onPress={signOut} />
               <Row icon="trash-outline" label="Delete account" onPress={confirmDelete} danger />
             </View>
+            <LegalLinks />
           </>
         ) : (
           <>
@@ -74,6 +75,7 @@ export default function Account() {
               <Row icon="brush-outline" label="Bespoke requests" href="/bespoke" />
               <Row icon="help-circle-outline" label="How The Gift Collective works" href="/welcome" />
             </View>
+            <LegalLinks />
           </>
         )}
       </ScrollView>

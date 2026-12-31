@@ -3,8 +3,8 @@ import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { colors, fonts, Button, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
-import { hamperApi, imgSource } from '../../src/api';
+import { colors, fonts, Button, ErrorRetry, Skeleton, formatINR, ReportLink } from '@tgc/ui';
+import { hamperApi, imgSource, safetyApi } from '../../src/api';
 import { pictureProblem } from '../../src/AiHampers';
 import { PAD } from '../../src/ui';
 import { useAuth } from '../../src/session';
@@ -42,6 +42,7 @@ export default function AiHamperScreen() {
         </Pressable>
       ))}
       {h.caption ? <Text style={s.caption}>{h.caption}</Text> : null}
+      <ReportLink onReport={(reason, note) => safetyApi.report({ targetType: 'ai_hamper', targetId: String(id), reason, note })} />
     </ScrollView>
   );
 }

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { storeApi, useAuth } from '@tgc/core';
-import { Body, Button, Input, Title, colors } from '@tgc/ui';
+import { Body, Button, Input, Title, colors, LegalLinks } from '@tgc/ui';
 
 export default function RegisterAccount() {
   const router = useRouter();
@@ -41,6 +41,7 @@ export default function RegisterAccount() {
         <Button title="Create account" onPress={submit} loading={busy} />
         <View style={{ height: 12 }} />
         <Button title="Back to sign in" kind="ghost" onPress={() => router.replace('/login')} />
+        <LegalLinks agree />
       </ScrollView>
     </KeyboardAvoidingView>
   );

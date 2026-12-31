@@ -4,8 +4,8 @@ import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, Button, EmptyState, ErrorRetry, Skeleton, formatINR, CallBar, useAgoraCall, isUnanswered } from '@tgc/ui';
-import { BespokeMessage, bespokeApi, imgSource } from '../../src/api';
+import { colors, fonts, Button, EmptyState, ErrorRetry, Skeleton, formatINR, CallBar, useAgoraCall, isUnanswered, SafetySheet } from '@tgc/ui';
+import { BespokeMessage, bespokeApi, imgSource, safetyApi } from '../../src/api';
 import { BespokeGate, takeCall, useFocused } from '../../src/Bespoke';
 import { PAD } from '../../src/ui';
 
@@ -21,6 +21,8 @@ function Thread({ email }: { email: string }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // null: closed; '' : the conversation; otherwise one message.
+  const [report, setReport] = useState<string | null>(null);
   const refresh = useRef(() => {});
   const phone = useAgoraCall({
     side: 'customer', refresh: () => refresh.current(),
@@ -59,16 +61,23 @@ function Thread({ email }: { email: string }) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={top + 56}>
       <Stack.Screen options={{
         title: name || 'Chat',
-        headerRight: () => (q.data?.open && !phone.call ? (
-          <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={12} accessibilityRole="button" testID="chat-call">
-            <Text style={s.link}>Call</Text>
-          </Pressable>
+        headerRight: () => (q.data && !phone.call ? (
+          <View style={{ flexDirection: 'row', gap: 20 }}>
+            <Pressable onPress={() => setReport('')} hitSlop={10} accessibilityRole="button" testID="chat-report">
+              <Text style={[s.link, { color: colors.muted }]}>Report</Text>
+            </Pressable>
+            {q.data.open ? (
+              <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={10} accessibilityRole="button" testID="chat-call">
+                <Text style={s.link}>Call</Text>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null),
       }} />
       <CallBar state={phone} name={name || 'the maker'} />
       {q.data ? (q.data.messages.length ? (
         // Inverted: the newest message stays in view above the keyboard.
-        <FlatList inverted data={[...q.data.messages].reverse()} keyExtractor={m => m.id} renderItem={({ item }) => <Bubble m={item} onCallBack={q.data.open && !phone.call ? () => { void phone.connect(); } : undefined} />}
+        <FlatList inverted data={[...q.data.messages].reverse()} keyExtractor={m => m.id} renderItem={({ item }) => <Bubble m={item} onReport={item.sender === 'maker' ? () => setReport(item.id) : undefined} onCallBack={q.data.open && !phone.call ? () => { void phone.connect(); } : undefined} />}
           contentContainerStyle={{ padding: PAD, gap: 10 }} keyboardShouldPersistTaps="handled" />
       ) : <View style={{ flex: 1 }}><EmptyState text="No messages yet. Say hello." /></View>)
         : <View style={{ flex: 1 }}>{q.error ? <ErrorRetry message={(q.error as Error).message} onRetry={() => q.refetch()} /> : <Skeleton height={60} />}</View>}
@@ -80,16 +89,23 @@ function Thread({ email }: { email: string }) {
               <TextInput value={text} onChangeText={setText} placeholder="Write a message" placeholderTextColor={colors.muted} multiline maxLength={1500} style={s.input} testID="chat-input" />
               <Button title="Send" loading={busy} disabled={!text.trim()} onPress={send} testID="chat-send" />
             </View>
-          ) : <Text style={s.closed}>This conversation is closed.</Text>}
+          ) : <Text style={[s.closed, { paddingBottom: bottom + 10 }]} testID="chat-closed">{q.data.blockedBy === 'customer' ? 'You blocked this conversation. Tap Report to unblock.' : q.data.blockedBy ? 'This conversation is blocked.' : 'This conversation is closed.'}</Text>}
         </View>
       ) : null}
+      <SafetySheet visible={report !== null} onClose={() => setReport(null)}
+        title={report ? 'Report message' : undefined}
+        onReport={(reason, note) => safetyApi.report({ targetType: report ? 'message' : 'conversation', targetId: report || recipient, requestId: id, recipientId: recipient, reason, note })}
+        block={report ? undefined : {
+          blockedBy: q.data?.blockedBy ?? null, me: 'customer', name: name || 'the maker',
+          set: async blocked => { await bespokeApi.block(id, recipient, blocked); await q.refetch(); },
+        }} />
     </KeyboardAvoidingView>
   );
 }
 
 const sentAt = (m: BespokeMessage) => new Date(m.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-function Bubble({ m, onCallBack }: { m: BespokeMessage; onCallBack?: () => void }) {
+function Bubble({ m, onCallBack, onReport }: { m: BespokeMessage; onCallBack?: () => void; onReport?: () => void }) {
   const mine = m.sender === 'customer';
   const p = m.kind === 'product' ? m.product : null;
   if (m.kind === 'call') return (
@@ -99,7 +115,8 @@ function Bubble({ m, onCallBack }: { m: BespokeMessage; onCallBack?: () => void 
     </Text>
   );
   return (
-    <View style={[s.bubble, mine ? s.mine : s.theirs]}>
+    // Long-press a maker's message to report it.
+    <Pressable style={[s.bubble, mine ? s.mine : s.theirs]} onLongPress={onReport} testID={`chat-message-${m.sender}`}>
       {p ? (
         <Pressable style={s.product} onPress={() => router.push(`/product/id:${p.id}`)} testID={`chat-product-${p.id}`}>
           {p.image ? <Image source={imgSource('/api/image?url=' + encodeURIComponent(p.image))} style={s.thumb} contentFit="contain" /> : null}
@@ -115,7 +132,7 @@ function Bubble({ m, onCallBack }: { m: BespokeMessage; onCallBack?: () => void 
         <Pressable key={a.url} onPress={() => Linking.openURL(a.url)}><Image source={{ uri: a.url }} style={s.attach} contentFit="contain" /></Pressable>
       ) : <Text key={a.url} style={s.link} onPress={() => Linking.openURL(a.url)}>{a.name}</Text>)}
       <Text style={s.time}>{sentAt(m)}</Text>
-    </View>
+    </Pressable>
   );
 }
 

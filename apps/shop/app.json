@@ -26,7 +26,7 @@
     },
     "android": {
       "package": "shop.thegiftcollective.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#F7F3EE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -40,6 +40,12 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.USE_FULL_SCREEN_INTENT",
         "android.permission.WAKE_LOCK"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        "android.permission.CAMERA"
       ]
     },
     "plugins": [
@@ -49,19 +55,12 @@
       "expo-web-browser",
       "expo-font",
       "expo-splash-screen",
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ],
       "expo-notifications",
       "react-native-notify-kit",
       "../../plugins/withCallLockScreen",
       "../../plugins/withCallChannel",
-      "../../plugins/withReleaseSigning"
+      "../../plugins/withReleaseSigning",
+      "../../plugins/withPlayPolicy"
     ],
     "experiments": {
       "typedRoutes": false

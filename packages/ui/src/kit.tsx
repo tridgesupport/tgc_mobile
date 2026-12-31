@@ -85,10 +85,11 @@ export function Section({ title, children }: { title: string; children: React.Re
 
 /** Bottom-sheet style modal. */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title?: string; children: React.ReactNode }) {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} />
-      <View style={s.sheet}>
+      <View style={[s.sheet, { paddingBottom: 16 + bottom }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <Text style={s.sheetTitle}>{title}</Text>
           <Pressable onPress={onClose} hitSlop={12}><Text style={{ fontFamily: fonts.sansMedium, color: colors.muted }}>Close</Text></Pressable>
