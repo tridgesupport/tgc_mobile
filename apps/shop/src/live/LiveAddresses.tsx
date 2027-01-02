@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View, Pressable, StyleSheet, Alert } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { colors, fonts, Button, Badge, EmptyState, ErrorRetry, Skeleton } from '@tgc/ui';
+import { colors, fonts, Button, Badge, EmptyState, ErrorRetry, Skeleton, radius } from '@tgc/ui';
 import { addressApi } from '../api';
 import { AddressDraft, cleanAddress, formatAddress } from '../address';
 import { AddressForm, usePincode } from '../AddressForm';
@@ -63,9 +63,9 @@ export default function LiveAddresses() {
 }
 
 const s = StyleSheet.create({
-  card: { padding: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4, gap: 4 },
+  card: { padding: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.card, gap: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  n: { fontFamily: fonts.sansMedium, color: colors.ink, fontSize: 15 },
+  n: { fontFamily: fonts.sansMedium, color: colors.ink, fontSize: 16 },
   m: { fontFamily: fonts.sans, color: colors.muted, fontSize: 14 },
   link: { fontFamily: fonts.sansMedium, color: colors.ink, textDecorationLine: 'underline' },
   rm: { fontFamily: fonts.sansMedium, color: colors.danger },

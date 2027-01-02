@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Switch, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import { ApiError, showToast, storeApi, useAuth, type PdfImport } from '@tgc/core';
-import { ActionButton, Badge, Body, Button, Card, ErrorRetry, Input, Section, Skeleton } from '@tgc/ui';
+import { ActionButton, Badge, Body, Button, Card, ErrorRetry, Input, Section, Skeleton, fonts, Toggle } from '@tgc/ui';
 
 const LABEL: Record<string, string> = {
   reporting_app: 'Shopify reporting app (Google Sheet)',
@@ -120,7 +120,7 @@ export default function CatalogueSource() {
         </>)}
         {needsConsent && (
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginVertical: 8 }}>
-            <Switch value={consent} onValueChange={setConsent} />
+            <Toggle value={consent} onValueChange={setConsent} />
             <Body muted style={{ flex: 1, fontSize: 12 }}>{d?.consent_text}</Body>
           </View>
         )}
@@ -134,7 +134,7 @@ export default function CatalogueSource() {
         <ActionButton title="Choose CSV file" kind="ghost" onPress={pickCsv} />
         {report && (
           <Card style={{ marginTop: 8 }}>
-            <Body style={{ fontWeight: '600' }}>{report.message || `${report.imported ?? report.created ?? 0} products imported`}</Body>
+            <Body style={{ fontFamily: fonts.sansMedium }}>{report.message || `${report.imported ?? report.created ?? 0} products imported`}</Body>
             {(report.errors || []).slice(0, 20).map((e: any, i: number) => (
               <Body key={i} muted style={{ fontSize: 12 }}>{typeof e === 'string' ? e : `Row ${e.row}: ${e.error || e.message}`}</Body>
             ))}
@@ -146,7 +146,7 @@ export default function CatalogueSource() {
         <ActionButton title="Upload a PDF" kind="ghost" onPress={() => pickPdf()} />
         {(pdfs.data?.items || []).map((p) => (
           <Card key={p.id} style={{ marginTop: 8, gap: 4 }} onPress={() => router.push({ pathname: '/my-pdf/[id]', params: { id: String(p.id) } })}>
-            <Body style={{ fontWeight: '600' }}>{p.filename}</Body>
+            <Body style={{ fontFamily: fonts.sansMedium }}>{p.filename}</Body>
             <Badge text={String(p.status || 'queued').replace('_', ' ')} tone={p.status === 'failed' ? 'danger' : p.status === 'done' ? 'ok' : 'warn'} />
             {p.status_text ? <Body muted style={{ fontSize: 13 }}>{p.status_text}</Body> : null}
             <Body muted style={{ fontSize: 12 }}>{pdfCounts(p)}</Body>

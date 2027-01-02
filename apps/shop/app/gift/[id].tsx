@@ -72,11 +72,11 @@ function Composed({ gift }: { gift: Composition }) {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink, marginBottom: 6 },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink, marginBottom: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  role: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.ink, marginBottom: 6 },
-  reason: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted, marginTop: -8 },
-  total: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderColor: colors.sand, paddingVertical: 14, marginBottom: 4 },
+  role: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink, marginBottom: 6 },
+  reason: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: -8 },
+  total: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderColor: colors.line, paddingVertical: 14, marginBottom: 4 },
   totalLabel: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
   totalValue: { fontFamily: fonts.sansMedium, fontSize: 17, color: colors.ink },
 });

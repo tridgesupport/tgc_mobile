@@ -3,7 +3,7 @@ import { Alert, FlatList, ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Segmented, Skeleton, Title } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Segmented, Skeleton, Title, fonts } from '@tgc/ui';
 
 type Tab = 'overview' | 'activity' | 'lessons';
 
@@ -30,7 +30,7 @@ function Overview() {
             ))}
             {Object.entries(q.data).filter(([, x]) => x && typeof x === 'object' && !Array.isArray(x)).map(([k, x]) => (
               <View key={k} style={{ marginTop: 8 }}>
-                <Body style={{ fontWeight: '600' }}>{k.replace(/_/g, ' ')}</Body>
+                <Body style={{ fontFamily: fonts.sansMedium }}>{k.replace(/_/g, ' ')}</Body>
                 {Object.entries(x as object).filter(([, y]) => typeof y !== 'object').map(([k2, y]) => <Body key={k2} muted>{k2.replace(/_/g, ' ')}: {String(y)}</Body>)}
               </View>
             ))}
@@ -60,7 +60,7 @@ function Activity() {
       renderItem={({ item: r }) => (
         <Card onPress={() => setOpen(open === String(r.id) ? null : String(r.id))}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Body style={{ fontWeight: '600', flex: 1 }} numberOfLines={1}>{r.kind || r.task || r.type || `Run ${r.id}`}</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, flex: 1 }} numberOfLines={1}>{r.kind || r.task || r.type || `Run ${r.id}`}</Body>
             <Badge text={r.status || 'run'} tone={r.status === 'error' ? 'danger' : 'neutral'} />
           </Row>
           <Body muted>{String(r.created_at || r.started_at || '').slice(0, 16)}{r.product_title ? ` · ${r.product_title}` : ''}</Body>

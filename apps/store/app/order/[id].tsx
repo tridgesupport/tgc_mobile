@@ -3,7 +3,7 @@ import { Alert, ScrollView } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth, type VendorOrder } from '@tgc/core';
-import { ActionButton, Body, Card, Input, Title, formatINR } from '@tgc/ui';
+import { ActionButton, Body, Card, Input, Title, formatINR, fonts } from '@tgc/ui';
 
 export default function OrderDetail() {
   const { data } = useLocalSearchParams<{ id: string; data: string }>();
@@ -35,14 +35,14 @@ export default function OrderDetail() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Order' }} />
-      <Title>{o.customer_order_id}</Title>
+      <Title style={{ fontFamily: fonts.sansMedium, fontSize: 22 }}>{o.customer_order_id}</Title>
       <Card>
-        <Body style={{ fontWeight: '600' }}>{o.product_title} × {o.quantity}</Body>
+        <Body style={{ fontFamily: fonts.sansMedium }}>{o.product_title} × {o.quantity}</Body>
         <Body muted>{formatINR(o.total_price)} · {o.paid_status} · {o.fulfillment_status}</Body>
       </Card>
       <Card>
-        <Body style={{ fontWeight: '600' }}>{o.customer_name || 'TGC Client'}</Body>
-        <Body muted style={{ fontSize: 12 }}>Customer phone &amp; email protected by TGC</Body>
+        <Body style={{ fontFamily: fonts.sansMedium }}>{o.customer_name || 'TGC Client'}</Body>
+        <Body muted style={{ fontSize: 14 }}>Customer phone &amp; email protected by TGC</Body>
         <Body>{addr}</Body>
       </Card>
       <Input label="Tracking number" value={tracking} onChangeText={setTracking} autoCapitalize="characters" />

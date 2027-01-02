@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, RefreshControl, View } from 'react-native';
+import { Alert, RefreshControl, View, Pressable } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { PAGE, showToast, storeApi, useAuth, usePendingIds, type BulkUpdates, type Product } from '@tgc/core';
 import {
   ActionButton, Badge, Body, Button, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Segmented, Sheet, Skeleton,
-  formatINR,
-} from '@tgc/ui';
+  formatINR, fonts, colors, SearchBar } from '@tgc/ui';
 
 type Status = 'approved' | 'pending' | 'all';
 type Ret = 'keep' | 'yes' | 'no';
@@ -46,16 +46,16 @@ export default function Catalogue() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ padding: 16, paddingBottom: 0 }}>
-        <Input placeholder="Search products" value={text} onChangeText={setText} />
-      </View>
+      <SearchBar placeholder="Search products" value={text} onChangeText={setText} />
       <Segmented<Status>
         options={[{ value: 'approved', label: 'Live' }, { value: 'pending', label: 'Pending approval' }, { value: 'all', label: 'All' }]}
         value={status} onChange={setStatus}
       />
       <Row style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
         {!selecting ? (
-          <Button testID="catalogue.select" title="Select to bulk edit" kind="ghost" onPress={() => setSelecting(true)} style={{ flex: 1 }} />
+          <Pressable testID="catalogue.select" onPress={() => setSelecting(true)} hitSlop={8} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}>
+            <Body style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.goldInk }}>Select to bulk edit</Body>
+          </Pressable>
         ) : (
           <>
             <Button title="Cancel" kind="ghost" onPress={stopSelecting} />
@@ -82,9 +82,9 @@ export default function Catalogue() {
                   : router.push({ pathname: '/product/[id]', params: { id: item.id, data: JSON.stringify(item) } }))}
               >
                 <Row>
-                  <ProductImage uri={item.imagekit_optimized_url || item.imagekit_url} />
+                  <ProductImage uri={item.imagekit_optimized_url || item.imagekit_url} size={72} />
                   <View style={{ flex: 1, gap: 4 }}>
-                    <Body numberOfLines={1} style={{ fontWeight: '600' }}>{item.title}</Body>
+                    <Body numberOfLines={1} style={{ fontFamily: fonts.sansMedium }}>{item.title}</Body>
                     <Body muted>{formatINR(item.vendor_price ?? item.price)} · Stock {qty ?? '—'}</Body>
                     <Row style={{ gap: 6 }}>
                       {item.status === 'pending' ? <Badge text="Pending approval" tone="warn" /> : null}
@@ -93,7 +93,7 @@ export default function Catalogue() {
                       {pending.has(item.id) ? <Badge text="Pending sync" tone="danger" /> : null}
                     </Row>
                   </View>
-                  {selecting ? <Body style={{ fontSize: 20 }}>{on ? '☑' : '☐'}</Body> : null}
+                  {selecting ? <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.ink : colors.muted} /> : null}
                 </Row>
               </Card>
             );
@@ -162,7 +162,7 @@ function BulkSheet({ visible, count, onClose, onApply }: {
       <Input testID="bulk.moq" label="Minimum order quantity (MOQ)" value={moq} onChangeText={setMoq} keyboardType="number-pad" />
       <Input testID="bulk.delivery_days" label="Delivery days" value={days} onChangeText={setDays} keyboardType="number-pad" />
       <Input testID="bulk.stock" label="Stock" value={stock} onChangeText={setStock} keyboardType="number-pad" />
-      <Body style={{ fontWeight: '600' }}>Returns</Body>
+      <Body style={{ fontFamily: fonts.sansMedium }}>Returns</Body>
       <View style={{ marginHorizontal: -16 }}>
         <Segmented<Ret>
           options={[{ value: 'keep', label: 'No change' }, { value: 'yes', label: 'Returnable' }, { value: 'no', label: 'Non-returnable' }]}

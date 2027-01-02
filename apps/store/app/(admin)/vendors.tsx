@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { storeApi, useDebounced, type Vendor } from '@tgc/core';
-import { Badge, Body, Card, EmptyState, ErrorRetry, Row, SearchBar, Segmented, Skeleton } from '@tgc/ui';
+import { Badge, Body, Card, EmptyState, ErrorRetry, Row, SearchBar, Segmented, Skeleton, fonts } from '@tgc/ui';
 import { FlatList } from 'react-native';
 
 export default function Vendors() {
@@ -31,7 +31,7 @@ export default function Vendors() {
         renderItem={({ item }: { item: Vendor }) => (
           <Card onPress={() => router.push({ pathname: '/vendor/[id]', params: { id: item.id } })}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Body style={{ fontWeight: '600', flex: 1 }} numberOfLines={1}>{item.brand_name || item.id}</Body>
+              <Body style={{ fontFamily: fonts.sansMedium, flex: 1 }} numberOfLines={1}>{item.brand_name || item.id}</Body>
               {item.status ? <Badge text={item.status} tone={item.status === 'active' ? 'ok' : 'warn'} /> : null}
             </Row>
             <Body muted>{item.contact_email}</Body>

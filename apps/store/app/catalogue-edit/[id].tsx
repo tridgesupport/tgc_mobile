@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, Switch } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { storeApi } from '@tgc/core';
-import { ActionButton, Body, Input, Row, Section } from '@tgc/ui';
+import { ActionButton, Body, Input, Row, Section, Toggle } from '@tgc/ui';
 
 const TEXT: [string, string][] = [
   ['title', 'Title'], ['description', 'Description'], ['price', 'Price'], ['vendor_brand_name', 'Brand'],
@@ -45,7 +45,7 @@ export default function CatalogueEdit() {
         <Input label="Min order qty" value={f.min_order_qty} onChangeText={(t) => setF((s) => ({ ...s, min_order_qty: t }))} keyboardType="numeric" />
         {BOOLS.map(([k, label]) => (
           <Row key={k} style={{ justifyContent: 'space-between' }}>
-            <Body>{label}</Body><Switch value={!!f[k]} onValueChange={(v) => setF((s) => ({ ...s, [k]: v }))} />
+            <Body>{label}</Body><Toggle value={!!f[k]} onValueChange={(v) => setF((s) => ({ ...s, [k]: v }))} />
           </Row>
         ))}
       </Section>

@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PAGE, storeApi, showToast, useDebounced, type Product } from '@tgc/core';
-import { ActionButton, Badge, Body, Button, Card, EmptyState, ErrorRetry, ProductImage, Row, SearchBar, Segmented, Skeleton, colors, formatINR } from '@tgc/ui';
+import { ActionButton, Badge, Body, Button, Card, EmptyState, ErrorRetry, ProductImage, Row, SearchBar, Segmented, Skeleton, colors, formatINR, fonts } from '@tgc/ui';
 
 type P = Product & Record<string, any>;
 const blocking = (p: P) => (p.review_flags || []).some((f: any) => f.blocking);
@@ -79,7 +79,7 @@ export default function Approvals() {
         options={[{ value: 'all', label: 'All vendors' }, ...(vendors.data?.vendors ?? []).map((v) => ({ value: v.id, label: v.brand_name || v.id }))]} />
       {sources.length > 2 && <Segmented value={source} onChange={setSource} options={sources.map((s) => ({ value: s, label: s === 'all' ? 'Any source' : s }))} />}
       <Row style={{ paddingHorizontal: 16, paddingBottom: 8, justifyContent: 'space-between' }}>
-        <Pressable onPress={() => setOnlyBlockers(!onlyBlockers)}><Badge text={onlyBlockers ? 'Blockers only ✓' : 'Blockers only'} tone={onlyBlockers ? 'danger' : 'neutral'} /></Pressable>
+        <Pressable onPress={() => setOnlyBlockers(!onlyBlockers)}><Badge text={onlyBlockers ? 'Blockers only, on' : 'Blockers only'} tone={onlyBlockers ? 'danger' : 'neutral'} /></Pressable>
         <Pressable onPress={() => router.push('/quality')}><Body style={{ textDecorationLine: 'underline' }}>Quality</Body></Pressable>
         <Pressable onPress={() => router.push('/levels')}><Body style={{ textDecorationLine: 'underline' }}>Level changes</Body></Pressable>
       </Row>
@@ -104,9 +104,9 @@ export default function Approvals() {
           return (
             <Card onPress={() => router.push({ pathname: '/approve/[id]', params: { id: item.id } })} style={on ? { borderColor: colors.ok, borderWidth: 2 } : undefined}>
               <Row>
-                <ProductImage uri={item.imagekit_optimized_url || item.imagekit_url || item.assets?.[0]?.url} size={64} />
+                <ProductImage uri={item.imagekit_optimized_url || item.imagekit_url || item.assets?.[0]?.url} size={72} />
                 <View style={{ flex: 1 }}>
-                  <Body style={{ fontWeight: '600' }} numberOfLines={2}>{item.title}</Body>
+                  <Body style={{ fontFamily: fonts.sansMedium }} numberOfLines={2}>{item.title}</Body>
                   <Body muted numberOfLines={1}>{item.vendor_brand_name || item.vendor_id} · {formatINR(item.vendor_price)}</Body>
                   <Row style={{ flexWrap: 'wrap', gap: 4 }}>
                     {blocking(item) ? <Badge text="Needs check" tone="danger" /> : null}
@@ -117,14 +117,14 @@ export default function Approvals() {
                 </View>
               </Row>
               <Pressable onPress={() => toggle(item.id)} hitSlop={6} style={{ marginTop: 8 }}>
-                <Body style={{ color: on ? colors.ok : colors.muted }}>{on ? '✓ Selected (tap to unselect)' : '○ Select for bulk actions'}</Body>
+                <Body style={{ color: on ? colors.ok : colors.muted }}>{on ? 'Selected (tap to unselect)' : 'Select for bulk actions'}</Body>
               </Pressable>
             </Card>
           );
         }}
       />
       {sel.length > 0 && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, backgroundColor: colors.cream, borderTopWidth: 1, borderTopColor: colors.sand }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, backgroundColor: colors.cream, borderTopWidth: 1, borderTopColor: colors.line }}>
           <Body style={{ marginBottom: 6 }}>{sel.length} selected</Body>
           <Row>
             <View style={{ flex: 1 }}><ActionButton title="Reject" kind="ghost" loading={busy} onPress={bulkReject} /></View>

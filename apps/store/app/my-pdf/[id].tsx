@@ -7,8 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast, storeApi, useAuth, type PdfImportProduct, type PdfProductPatch, type PdfSendResult } from '@tgc/core';
 import {
-  ActionButton, Badge, Body, Button, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Sheet, Skeleton, colors, formatINR,
-} from '@tgc/ui';
+  ActionButton, Badge, Body, Button, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Sheet, Skeleton, colors, formatINR, fonts } from '@tgc/ui';
 
 const MAX_PHOTOS = 4;
 const blank = (v: unknown) => v === null || v === undefined || v === '';
@@ -118,7 +117,7 @@ export default function MyPdfImport() {
                 {draft ? <Check label={`Select ${p.title || 'product'}`} hideLabel on={picked.includes(p.key)} onPress={() => toggle(p.key)} /> : null}
                 <ProductImage uri={p.images?.[0]} size={64} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Body numberOfLines={2} style={{ fontWeight: '600' }}>{p.title || 'Untitled'}</Body>
+                  <Body numberOfLines={2} style={{ fontFamily: fonts.sansMedium }}>{p.title || 'Untitled'}</Body>
                   <Body muted={!needsPrice(p)} style={needsPrice(p) ? { color: colors.danger } : undefined}>
                     {needsPrice(p) ? 'Add a price' : blank(p.price) ? 'Priced by option' : formatINR(p.price)}
                     {p.page != null ? ` · page ${p.page}` : ''}
@@ -160,7 +159,7 @@ export default function MyPdfImport() {
         }}
       />
       {ready.length ? (
-        <View style={{ padding: 12, paddingBottom: 12 + bottom, borderTopWidth: 1, borderColor: colors.sand, backgroundColor: colors.cream }}>
+        <View style={{ padding: 12, paddingBottom: 12 + bottom, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.cream }}>
           <ActionButton
             title={picked.length ? `Send selected (${picked.length})` : `Send all (${ready.length})`}
             disabled={reading} loading={send.isPending}

@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth, type BespokeItem } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Skeleton, Title } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Skeleton, Title, fonts, colors, formatINR } from '@tgc/ui';
 
 export default function Bespoke() {
   const { user } = useAuth();
@@ -27,28 +27,28 @@ export default function Bespoke() {
       contentContainerStyle={{ padding: 16, gap: 10 }}
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { void q.refetch(); }} />}
     >
-      <Title style={{ fontSize: 22 }}>New requests</Title>
+      <Title style={{ fontSize: 28 }}>New requests</Title>
       {d.new.length === 0 && <EmptyState text="No new requests right now." />}
       {d.new.map((r: BespokeItem) => (
         <Card key={r.recipient_id}>
-          <Body style={{ fontWeight: '600' }}>{r.title}</Body>
+          <Body style={{ fontFamily: fonts.sansMedium }}>{r.title}</Body>
           {r.occasion ? <Body muted>{r.occasion}</Body> : null}
           {r.brief ? <Body numberOfLines={4}>{r.brief}</Body> : null}
-          {r.budget_max_paise ? <Body muted>Budget up to ₹{Math.round(r.budget_max_paise / 100)}</Body> : null}
+          {r.budget_max_paise ? <Body muted>Budget up to {formatINR(Math.round(r.budget_max_paise / 100))}</Body> : null}
           <Row style={{ marginTop: 10 }}>
             <View style={{ flex: 1 }}><ActionButton title="Accept" loading={act.isPending} onPress={() => act.mutate({ rid: r.recipient_id, accept: true })} /></View>
             <View style={{ flex: 1 }}><ActionButton title="Decline" kind="ghost" disabled={act.isPending} onPress={() => act.mutate({ rid: r.recipient_id, accept: false })} /></View>
           </Row>
         </Card>
       ))}
-      {act.isError && <Body style={{ color: '#A63D2F' }}>{(act.error as Error).message}</Body>}
-      <Title style={{ fontSize: 22, marginTop: 12 }}>Conversations</Title>
+      {act.isError && <Body style={{ color: colors.danger }}>{(act.error as Error).message}</Body>}
+      <Title style={{ fontSize: 28, marginTop: 20 }}>Conversations</Title>
       {d.conversations.length === 0 && <EmptyState text="No conversations yet." />}
       {d.conversations.map((r: BespokeItem) => (
         <Card key={r.recipient_id} onPress={() => router.push({ pathname: '/bespoke/[rid]', params: { rid: r.recipient_id } })}>
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
-              <Body style={{ fontWeight: '600' }} numberOfLines={1}>{r.title}</Body>
+              <Body style={{ fontFamily: fonts.sansMedium }} numberOfLines={1}>{r.title}</Body>
             </View>
             {r.unread ? <Badge text={`${r.unread} new`} tone="warn" /> : null}
           </Row>

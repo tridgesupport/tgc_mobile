@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, Text, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, Skeleton, ErrorRetry, SearchBar, EmptyState, Segmented } from '@tgc/ui';
+import { colors, fonts, ErrorRetry, SearchBar, EmptyState, Segmented } from '@tgc/ui';
 import { catalogue, CatalogueSort } from '../../src/api';
-import { PAD, ProductTile } from '../../src/ui';
+import { CollectionTile, PAD, ProductTile, TileSkeleton } from '../../src/ui';
 
 const SORTS: { value: CatalogueSort; label: string }[] = [
   { value: 'selection', label: 'Best match' }, { value: 'low', label: 'Price: low to high' },
@@ -14,6 +13,7 @@ const SORTS: { value: CatalogueSort; label: string }[] = [
 ];
 
 export default function Shop() {
+  const { width } = useWindowDimensions();
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<CatalogueSort>('selection');
   const { focus } = useLocalSearchParams<{ focus?: string }>();
@@ -43,7 +43,7 @@ export default function Shop() {
             <View style={{ marginHorizontal: -PAD, marginBottom: 8 }}>
               <Segmented options={SORTS} value={sort} onChange={setSort} />
             </View>
-            {res.isLoading ? <Skeleton height={200} count={2} /> : res.error ? <ErrorRetry message={(res.error as Error).message} onRetry={res.refetch} /> : !res.data?.items.length ? <EmptyState text={`No exact matches for "${q}".`} /> : (
+            {res.isLoading ? <TileSkeleton /> : res.error ? <ErrorRetry message={(res.error as Error).message} onRetry={res.refetch} /> : !res.data?.items.length ? <EmptyState title="No exact matches" text={`Nothing in the shop is called "${q}".`} /> : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
                 {res.data.items.map(i => <ProductTile key={i.slug} item={i} />)}
               </View>
@@ -51,23 +51,17 @@ export default function Shop() {
             {res.data && res.data.total > res.data.items.length ? <Text style={s.more}>Showing {res.data.items.length} of {res.data.total}. Type more to narrow it down.</Text> : null}
             {res.isLoading ? null : (
               <Pressable style={s.describe} onPress={() => router.push({ pathname: '/(tabs)/find', params: { q: q.trim() } })} testID="search-describe">
-                <Text style={s.describeText}>Cannot see it? <Text style={s.link}>Describe it instead →</Text></Text>
+                <Text style={s.describeText}>Cannot see it? <Text style={s.link}>Describe it instead</Text></Text>
               </Pressable>
             )}
           </View>
         ) : (
           <>
-            {isLoading ? <Skeleton height={56} count={6} /> : error ? <ErrorRetry message={(error as Error).message} onRetry={refetch} /> : null}
+            {isLoading ? <View style={{ marginTop: 32 }}><TileSkeleton /></View> : error ? <ErrorRetry message={(error as Error).message} onRetry={refetch} /> : null}
             {data?.map(root => (
-              <View key={root.id} style={{ marginTop: 20 }}>
+              <View key={root.id} style={{ marginTop: 32 }}>
                 <Text style={s.section}>{root.name}</Text>
-                {root.children.map(c => (
-                  <Pressable key={c.id} style={s.row} onPress={() => router.push(`/collection/${c.path}`)} testID={`coll-${c.slug}`}>
-                    <Text style={s.rowText}>{c.name}</Text>
-                    <Text style={s.count}>{c.productCount}</Text>
-                    <Ionicons name="chevron-forward" size={16} color={colors.muted} />
-                  </Pressable>
-                ))}
+                <View style={s.grid}>{root.children.map(c => <CollectionTile key={c.id} node={c} width={(width - PAD * 2 - 12) / 2} ratio={0.8} />)}</View>
               </View>
             ))}
           </>
@@ -78,11 +72,9 @@ export default function Shop() {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 34, color: colors.ink, marginBottom: 12 },
-  section: { fontFamily: fonts.sansMedium, fontSize: 12, letterSpacing: 1.5, color: colors.gold, textTransform: 'uppercase', marginBottom: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.sand, gap: 8 },
-  rowText: { flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
-  count: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
+  title: { fontFamily: fonts.serif, fontSize: 40, color: colors.ink },
+  section: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink, marginBottom: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 24 },
   more: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted, textAlign: 'center' },
   describe: { paddingVertical: 20, alignItems: 'center' },
   describeText: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },

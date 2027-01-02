@@ -6,8 +6,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast, storeApi, useAuth, type CropRect, type NewVideoProduct, type VideoJob, type VideoOptions } from '@tgc/core';
 import {
-  ActionButton, Badge, Body, Button, Card, CropModal, CroppedThumb, ErrorRetry, ImagePickGrid, Input, Row, ReportLink, Section, Skeleton, colors,
-} from '@tgc/ui';
+  ActionButton, Badge, Body, Button, Card, CropModal, CroppedThumb, ErrorRetry, ImagePickGrid, Input, Row, ReportLink, Section, Skeleton, colors, fonts } from '@tgc/ui';
 
 const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_PRODUCTS = 24;
@@ -239,7 +238,7 @@ function Job({ vid, jobId }: { vid: string; jobId: string }) {
                       }}>
                         {d.selected ? <Text style={{ color: '#fff', fontSize: 13 }}>✓</Text> : null}
                       </View>
-                      <Body style={{ fontWeight: '600' }}>Product {i + 1}</Body>
+                      <Body style={{ fontFamily: fonts.sansMedium }}>Product {i + 1}</Body>
                     </Row>
                   </Pressable>
                   <Button

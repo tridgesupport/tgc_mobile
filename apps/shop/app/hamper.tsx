@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { colors, fonts, Button, ErrorRetry, Skeleton } from '@tgc/ui';
+import { colors, fonts, Button, ErrorRetry, Skeleton, radius } from '@tgc/ui';
 import { PAD } from '../src/ui';
 import { LIVE, SLOTS, builderApi, hamperApi } from '../src/api';
 import { HamperCard } from '../src/AiHampers';
@@ -70,12 +70,12 @@ function Builder() {
 }
 
 const s = StyleSheet.create({
-  h: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink },
+  h: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink },
   section: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink, marginTop: 28 },
-  muted: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted, marginTop: 4 },
-  input: { marginVertical: 14, borderWidth: 1, borderColor: colors.sand, borderRadius: 4, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.sand },
-  name: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
-  link: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted },
-  error: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger, marginTop: 8 },
+  muted: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 4 },
+  input: { marginVertical: 14, borderWidth: 1, borderColor: colors.line, borderRadius: radius.card, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
+  name: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
+  link: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.muted },
+  error: { fontFamily: fonts.sans, fontSize: 14, color: colors.danger, marginTop: 8 },
 });

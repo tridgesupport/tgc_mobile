@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, Text, View, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { colors, fonts, Button, Segmented, formatINR } from '@tgc/ui';
+import { colors, fonts, Button, Segmented, formatINR, radius } from '@tgc/ui';
 import { PAD } from '../ui';
 import { imgSource } from '../api';
 import { useCart } from '../session';
@@ -52,9 +52,9 @@ export default function DemoHamper() {
 const s = StyleSheet.create({
   h: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
-  item: { width: '31%', padding: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4 },
-  img: { width: '100%', aspectRatio: 0.8, borderRadius: 3, backgroundColor: colors.sand },
-  n: { fontFamily: fonts.sans, fontSize: 12, color: colors.ink, marginTop: 4 },
-  p: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.ink },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: PAD, backgroundColor: colors.cream, borderTopWidth: 1, borderTopColor: colors.sand, gap: 8 },
+  item: { width: '31%', padding: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.card },
+  img: { width: '100%', aspectRatio: 0.8, borderRadius: radius.control, backgroundColor: colors.sand },
+  n: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, marginTop: 4 },
+  p: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: PAD, backgroundColor: colors.cream, borderTopWidth: 1, borderTopColor: colors.line, gap: 8 },
 });

@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, ScrollView, View, Text, StyleSheet } from 'react-
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { colors, fonts, Button, Input, Body, EmptyState, ErrorRetry, Skeleton } from '@tgc/ui';
+import { colors, fonts, Button, Input, Body, EmptyState, ErrorRetry, Skeleton, radius } from '@tgc/ui';
 import { ApiError, img, LIVE, unwrapApi, UnwrapGift } from '../../src/api';
 import { AddressForm, usePincode } from '../../src/AddressForm';
 import { AddressDraft, cleanAddress } from '../../src/address';
@@ -57,7 +57,7 @@ function Gift({ orderId, code, gift, refresh }: { orderId: string; code: string;
         {gift.giftMessage ? <Text style={s.message}>“{gift.giftMessage}”</Text> : null}
         {gift.items.map((item, i) => (
           <View key={i} style={s.item}>
-            <Image source={item.image ? { uri: img(item.image)! } : undefined} style={s.image} contentFit="contain" />
+            <Image source={item.image ? { uri: img(item.image)! } : undefined} style={s.image} contentFit="cover" />
             <Body style={{ flex: 1 }}>{item.name}{item.qty > 1 ? ` × ${item.qty}` : ''}</Body>
           </View>
         ))}
@@ -72,10 +72,10 @@ function Gift({ orderId, code, gift, refresh }: { orderId: string; code: string;
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink, marginBottom: 8 },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink, marginBottom: 8 },
   message: { fontFamily: fonts.serif, fontSize: 20, color: colors.ink, marginBottom: 12 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  image: { width: 64, height: 64, borderRadius: 4, backgroundColor: colors.sand },
+  image: { width: 64, height: 64, borderRadius: radius.control, backgroundColor: colors.sand },
   heading: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink, marginTop: 12, marginBottom: 10 },
   error: { fontFamily: fonts.sans, color: colors.danger, fontSize: 14, marginBottom: 10 },
 });

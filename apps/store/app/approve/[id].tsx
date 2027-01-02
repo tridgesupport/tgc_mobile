@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Switch, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, ErrorRetry, ImagePickGrid, Input, Row, Section, Skeleton, colors } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, ErrorRetry, ImagePickGrid, Input, Row, Section, Skeleton, colors, Toggle } from '@tgc/ui';
 
 const L = [1, 2, 3, 4, 5, 6] as const;
 
@@ -80,7 +80,7 @@ export default function ApproveProduct() {
         <Body muted style={{ marginBottom: 8 }}>{p.vendor_brand_name || p.vendor_id}{p.import_source ? ` · ${p.import_source}` : ''}</Body>
         {flags.length > 0 && (
           <Card style={{ borderColor: colors.danger, borderWidth: 1, marginBottom: 12 }}>
-            {flags.map((f, i) => <Body key={i} style={{ marginBottom: 4 }}>{f.blocking ? '⛔ ' : '⚠ '}{f.text}</Body>)}
+            {flags.map((f, i) => <Body key={i} style={{ marginBottom: 4 }}>{f.blocking ? 'Must fix: ' : 'Check: '}{f.text}</Body>)}
             <ActionButton title="Mark checked" kind="ghost" loading={clear.isPending} onPress={() => clear.mutate()} />
           </Card>
         )}
@@ -91,8 +91,8 @@ export default function ApproveProduct() {
           <Input label="Title" value={title} onChangeText={setTitle} />
           <Input label="Description" value={desc} onChangeText={setDesc} multiline style={{ minHeight: 90 }} />
           <Input label="Price (₹)" value={price} onChangeText={setPrice} keyboardType="numeric" />
-          <Row style={{ justifyContent: 'space-between', marginTop: 4 }}><Body>Show on homepage</Body><Switch value={homepage} onValueChange={setHomepage} /></Row>
-          <Row style={{ justifyContent: 'space-between' }}><Body>Price visible</Body><Switch value={priceVisible} onValueChange={setPriceVisible} /></Row>
+          <Row style={{ justifyContent: 'space-between', marginTop: 4 }}><Body>Show on homepage</Body><Toggle value={homepage} onValueChange={setHomepage} /></Row>
+          <Row style={{ justifyContent: 'space-between' }}><Body>Price visible</Body><Toggle value={priceVisible} onValueChange={setPriceVisible} /></Row>
         </Section>
         <Section title="Levels (1 and 2 required)">
           {L.map((n, i) => (

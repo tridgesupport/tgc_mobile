@@ -53,6 +53,6 @@ export default function ResetPassword() {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink, marginBottom: 12 },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink, marginBottom: 12 },
   error: { fontFamily: fonts.sans, color: colors.danger, fontSize: 14, marginBottom: 10 },
 });

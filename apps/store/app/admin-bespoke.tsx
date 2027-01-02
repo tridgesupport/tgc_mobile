@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { storeApi } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Skeleton } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Row, Skeleton, fonts } from '@tgc/ui';
 
 export default function AdminBespoke() {
   const qc = useQueryClient();
@@ -27,7 +27,7 @@ export default function AdminBespoke() {
       renderItem={({ item }: { item: any }) => (
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Body style={{ fontWeight: '600', flex: 1 }} numberOfLines={1}>{item.title}</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, flex: 1 }} numberOfLines={1}>{item.title}</Body>
             <Badge text={item.status} />
           </Row>
           <Body muted>{item.user_email} · invited {item.invited}, emailed {item.emailed}</Body>

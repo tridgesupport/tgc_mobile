@@ -144,7 +144,7 @@ export default function Login() {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink, marginBottom: 8 },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink, marginBottom: 8 },
   error: { fontFamily: fonts.sans, color: colors.danger, fontSize: 14 },
   info: { fontFamily: fonts.sans, color: colors.muted, fontSize: 14 },
 });

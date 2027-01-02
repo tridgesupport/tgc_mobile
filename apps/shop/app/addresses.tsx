@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View, Pressable, StyleSheet } from 'react-native';
-import { colors, fonts, Button, Input, EmptyState } from '@tgc/ui';
+import { colors, fonts, Button, Input, EmptyState, radius } from '@tgc/ui';
 import { PAD } from '../src/ui';
 import { useData } from '../src/session';
 import { LIVE } from '../src/api';
@@ -41,8 +41,8 @@ function DemoAddresses() {
 export default LIVE ? LiveAddresses : DemoAddresses;
 
 const s = StyleSheet.create({
-  card: { padding: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4, gap: 4 },
-  n: { fontFamily: fonts.sansMedium, color: colors.ink, fontSize: 15 },
+  card: { padding: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.card, gap: 4 },
+  n: { fontFamily: fonts.sansMedium, color: colors.ink, fontSize: 16 },
   m: { fontFamily: fonts.sans, color: colors.muted, fontSize: 14 },
   rm: { fontFamily: fonts.sansMedium, color: colors.danger, marginTop: 6 },
 });

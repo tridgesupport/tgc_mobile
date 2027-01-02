@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth, type QualityProduct } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Skeleton } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Skeleton, fonts } from '@tgc/ui';
 
 function Item({ p, vid }: { p: QualityProduct; vid: string }) {
   const qc = useQueryClient();
@@ -22,13 +22,13 @@ function Item({ p, vid }: { p: QualityProduct; vid: string }) {
       <Row>
         <ProductImage uri={p.image} />
         <View style={{ flex: 1 }}>
-          <Body style={{ fontWeight: '600' }}>{p.title}</Body>
+          <Body style={{ fontFamily: fonts.sansMedium }}>{p.title}</Body>
           {p.rechecking && <Badge text="Rechecking" tone="warn" />}
         </View>
       </Row>
       {p.reasons.map((r, i) => (
         <View key={i} style={{ marginTop: 8 }}>
-          <Body style={{ fontWeight: '500' }}>{r.label}</Body>
+          <Body style={{ fontFamily: fonts.sansMedium }}>{r.label}</Body>
           <Body muted>{r.detail}</Body>
           {r.fix ? <Body>Fix: {r.fix}</Body> : null}
         </View>
