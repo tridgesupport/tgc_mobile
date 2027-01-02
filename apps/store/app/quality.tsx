@@ -3,7 +3,7 @@ import { Alert, FlatList, RefreshControl, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, showToast } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, ProductImage, Row, Segmented, Skeleton, Title } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, ProductImage, Row, Segmented, Skeleton, Title, fonts } from '@tgc/ui';
 
 type Filter = 'blockers' | 'warnings' | 'sent';
 
@@ -58,7 +58,7 @@ export default function Quality() {
             <Row>
               <ProductImage uri={item.imagekit_optimized_url || item.imagekit_url || item.image} size={56} />
               <View style={{ flex: 1 }}>
-                <Body style={{ fontWeight: '600' }} numberOfLines={2}>{item.title}</Body>
+                <Body style={{ fontFamily: fonts.sansMedium }} numberOfLines={2}>{item.title}</Body>
                 <Body muted>{item.vendor_id} · {item.status}</Body>
                 <Row style={{ flexWrap: 'wrap', gap: 4 }}>
                   {item.sent ? <Badge text="Sent" tone="ok" /> : null}

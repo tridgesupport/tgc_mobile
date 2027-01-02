@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, FlatList, View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { colors, fonts, Button, formatINR, ReportLink } from '@tgc/ui';
+import { colors, fonts, Button, formatINR, ReportLink, radius } from '@tgc/ui';
 import { api, ApiError, imgSource, LIVE, safetyApi } from '../../src/api';
 import { findApi } from '../../src/mock/api';
 import { PAD } from '../../src/ui';
@@ -164,9 +165,9 @@ export default function Find() {
         <TextInput testID="find-input" value={input} onChangeText={setInput} multiline maxLength={MAX_QUERY_LEN}
           placeholder={placeholderFor(completedTurns)} placeholderTextColor={colors.muted}
           style={[s.input, { minHeight: docked ? 40 : 72 }]} />
-        <Pressable testID="find-send" accessibilityRole="button" accessibilityLabel="Send message" disabled={loading || !input.trim()}
+        <Pressable testID="find-send" accessibilityRole="button" accessibilityLabel={isBespokeReached ? 'Update brief' : 'Send message'} disabled={loading || !input.trim()}
           onPress={() => void send(input)} style={[s.send, (loading || !input.trim()) && { opacity: 0.4 }]}>
-          <Text style={s.sendText}>{loading ? 'Sending…' : isBespokeReached ? 'Update brief' : 'Send'}</Text>
+          <Ionicons name="arrow-up" size={22} color={colors.cream} />
         </Pressable>
       </View>
       <View style={s.composerFoot}>
@@ -178,7 +179,7 @@ export default function Find() {
             </Pressable>
           ))}
         </ScrollView>
-        <Text style={s.counter}>{input.length}/{MAX_QUERY_LEN}</Text>
+        {input.length > MAX_QUERY_LEN * 0.8 ? <Text style={s.counter}>{input.length}/{MAX_QUERY_LEN}</Text> : null}
       </View>
     </View>
   );
@@ -221,7 +222,7 @@ export default function Find() {
     const cards = msg.cards?.slice(0, MAX_RECOMMENDED_CARDS) ?? [];
     return (
       <View style={s.botRow}>
-        <View style={s.avatar}><Text style={s.avatarText}>✦</Text></View>
+        <View style={s.avatar}><Ionicons name="gift-outline" size={18} color={colors.goldInk} /></View>
         <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
           <Text style={s.intro}>{msg.intro}</Text>
           {msg.followUp ? <Text testID="find-follow-up" style={s.followUp}>{msg.followUp}</Text> : null}
@@ -254,7 +255,7 @@ export default function Find() {
           {msg.kind === 'bespoke' && msg.bespokeDraft ? (
             <View style={s.bespoke} testID="find-bespoke">
               <View style={s.bespokeTop}>
-                <Text style={s.eyebrow}>✦ Bespoke · Ask our vendors</Text>
+                <Text style={s.eyebrow}>Bespoke, from our makers</Text>
                 {msg.bespokeDraft.occasion ? <View style={s.pill}><Text style={s.pillText}>{msg.bespokeDraft.occasion}</Text></View> : null}
               </View>
               <Text style={s.bespokeTitle}>Let our makers craft something just for them</Text>
@@ -265,7 +266,7 @@ export default function Find() {
                   {msg.bespokeDraft.budgetMax ? `\nBudget: Up to ${formatINR(msg.bespokeDraft.budgetMax)}` : ''}
                 </Text>
               </View>
-              <Button title="Ask our vendors →" onPress={() => askVendors(msg.bespokeDraft!)} testID="find-ask-vendors" />
+              <Button title="Ask our vendors" onPress={() => askVendors(msg.bespokeDraft!)} testID="find-ask-vendors" />
               <Button title="Start a new gift chat" kind="ghost" onPress={resetChat} />
             </View>
           ) : null}
@@ -282,10 +283,12 @@ export default function Find() {
             <Text style={s.title}>Who are we gifting today?</Text>
             <Text style={s.sub}>Tell me who it's for and refine across up to three chats. Still not quite right after three? I'll connect you with our vendors for a bespoke piece.</Text>
             {composer(false)}
-            <Text style={[s.eyebrow, { marginTop: 24, textAlign: 'center' }]}>Try asking</Text>
-            <View style={[s.chips, { justifyContent: 'center' }]}>
+            <Text style={s.tryTitle}>Try asking</Text>
+            <View>
               {examples.map(ex => (
-                <Pressable key={ex} style={s.chip} onPress={() => void send(ex)}><Text style={s.chipText}>{ex}</Text></Pressable>
+                <Pressable key={ex} style={({ pressed }) => [s.example, pressed && { opacity: 0.6 }]} onPress={() => void send(ex)} accessibilityRole="button">
+                  <Text style={s.exampleText}>{ex}</Text><Ionicons name="arrow-forward" size={18} color={colors.muted} />
+                </Pressable>
               ))}
             </View>
           </ScrollView>
@@ -299,13 +302,12 @@ export default function Find() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={s.header}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <View style={[s.avatar, { backgroundColor: colors.ink, borderColor: colors.ink }]}><Text style={s.avatarText}>✦</Text></View>
+            <View style={s.avatar}><Ionicons name="gift-outline" size={18} color={colors.goldInk} /></View>
             <View>
-              <Text style={s.eyebrow}>Gift Finder</Text>
               <Text style={s.headerTitle}>{isBespokeReached ? 'Bespoke Concierge' : `Gift chat ${Math.min(completedTurns, MAX_GIFT_CHATS)} of ${MAX_GIFT_CHATS}`}</Text>
               <View style={s.progress} accessibilityLabel="Chat progress">
-                {[1, 2, 3].map(step => <View key={step} style={[s.dot, completedTurns >= step && { backgroundColor: colors.ink }]} />)}
-                <View style={[s.bespokePill, isBespokeReached && { borderColor: colors.gold, backgroundColor: colors.card }]}>
+                {[1, 2, 3].map(step => <View key={step} style={[s.dot, completedTurns >= step && { backgroundColor: colors.gold }]} />)}
+                <View style={[s.bespokePill, null]}>
                   <Text style={[s.bespokePillText, isBespokeReached && { color: colors.ink }]}>Bespoke</Text>
                 </View>
               </View>
@@ -317,7 +319,7 @@ export default function Find() {
           contentContainerStyle={{ padding: PAD, gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled"
           ListFooterComponent={loading ? (
             <View style={s.botRow}>
-              <View style={s.avatar}><Text style={s.avatarText}>✦</Text></View>
+              <View style={s.avatar}><Ionicons name="gift-outline" size={18} color={colors.goldInk} /></View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <ActivityIndicator color={colors.gold} />
                 <Text style={s.muted}>Looking through the collection…</Text>
@@ -332,65 +334,67 @@ export default function Find() {
 
 const s = StyleSheet.create({
   welcome: { padding: PAD, paddingTop: 32, paddingBottom: 40 },
-  title: { fontFamily: fonts.serif, fontSize: 34, color: colors.ink, textAlign: 'center' },
-  sub: { fontFamily: fonts.sans, color: colors.muted, marginTop: 8, marginBottom: 20, fontSize: 15, textAlign: 'center', lineHeight: 21 },
+  title: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 47, color: colors.ink },
+  sub: { fontFamily: fonts.sans, color: colors.muted, marginTop: 12, marginBottom: 24, fontSize: 16, lineHeight: 23 },
   muted: { fontFamily: fonts.sans, color: colors.muted, fontSize: 14, lineHeight: 20 },
-  eyebrow: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.6, color: colors.muted, textTransform: 'uppercase', marginBottom: 6 },
+  eyebrow: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginBottom: 6 },
 
-  composer: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 16, padding: 12 },
+  tryTitle: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginTop: 32, marginBottom: 4 },
+  example: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
+  exampleText: { flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
+
+  composer: { backgroundColor: colors.card, borderWidth: 1, borderColor: '#CFC3B3', borderRadius: radius.card, padding: 12 },
   composerDocked: { marginHorizontal: PAD, marginBottom: 8, paddingVertical: 8 },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, maxHeight: 120, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, textAlignVertical: 'top', paddingVertical: 6 },
-  send: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.ink, justifyContent: 'center' },
-  sendText: { fontFamily: fonts.sansMedium, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.cream },
-  composerFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.sand },
-  budget: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: colors.sand },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  composerFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.line },
+  budget: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.line },
   budgetOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  budgetText: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.muted },
-  counter: { fontFamily: fonts.sans, fontSize: 11, color: colors.muted },
+  budgetText: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink },
+  counter: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: colors.sand, backgroundColor: colors.card },
-  chipText: { fontFamily: fonts.sans, fontSize: 13, color: colors.ink },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  chipText: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
 
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: PAD, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.sand },
-  headerTitle: { fontFamily: fonts.serif, fontSize: 21, color: colors.ink, marginTop: -4 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: PAD, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  headerTitle: { fontFamily: fonts.sansMedium, fontSize: 17, color: colors.ink },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  dot: { width: 20, height: 6, borderRadius: 3, backgroundColor: colors.sand },
-  bespokePill: { marginLeft: 4, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, borderWidth: 1, borderColor: colors.sand },
-  bespokePillText: { fontFamily: fonts.sans, fontSize: 9, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.muted },
-  newChat: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: colors.sand, backgroundColor: colors.card },
-  newChatText: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.muted },
+  dot: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#D6CABA' },
+  bespokePill: { marginLeft: 4 },
+  bespokePillText: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
+  newChat: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.control, borderWidth: 1, borderColor: '#CFC3B3' },
+  newChatText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink },
 
   userRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   userBubble: { maxWidth: '85%', backgroundColor: colors.ink, borderRadius: 16, borderBottomRightRadius: 4, paddingHorizontal: 16, paddingVertical: 12 },
-  userLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.sand, marginBottom: 4 },
-  userText: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: colors.cream },
+  userLabel: { fontFamily: fonts.sans, fontSize: 13, color: colors.sand, marginBottom: 4 },
+  userText: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 23, color: colors.cream },
 
   botRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  avatar: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: colors.gold, fontSize: 14 },
-  intro: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.ink },
-  followUp: { fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 22, color: colors.ink },
-  notes: { borderWidth: 1, borderColor: colors.sand, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
-  note: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
+  avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.sand, alignItems: 'center', justifyContent: 'center' },
+  intro: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 24, color: colors.ink },
+  followUp: { fontFamily: fonts.sansMedium, fontSize: 16, lineHeight: 24, color: colors.ink },
+  notes: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
+  note: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   card: { width: '47%' },
-  thumbWrap: { width: '100%', aspectRatio: 1, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.sand, alignItems: 'center', justifyContent: 'center' },
+  thumbWrap: { width: '100%', aspectRatio: 0.85, borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.sand, alignItems: 'center', justifyContent: 'center' },
   thumb: { width: '100%', height: '100%' },
   conf: { position: 'absolute', left: 8, top: 8, backgroundColor: colors.card, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
-  confText: { fontFamily: fonts.sans, fontSize: 10, color: colors.ink },
-  cardTitle: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 19, color: colors.ink, marginTop: 8 },
-  cardBrand: { fontFamily: fonts.serif, fontStyle: 'italic', fontSize: 15, color: colors.muted },
-  price: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink, marginTop: 2 },
-  above: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: colors.danger, marginTop: 2 },
-  reason: { fontFamily: fonts.sans, fontSize: 11, lineHeight: 15, color: colors.muted, marginTop: 3 },
+  confText: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink },
+  cardTitle: { fontFamily: fonts.sansMedium, fontSize: 16, lineHeight: 21, color: colors.ink, marginTop: 8 },
+  cardBrand: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 2 },
+  price: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink, marginTop: 4 },
+  above: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger, marginTop: 2 },
+  reason: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 4 },
 
-  bespoke: { borderWidth: 1, borderColor: colors.gold, borderRadius: 16, backgroundColor: colors.card, padding: 16, gap: 12 },
+  bespoke: { borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, padding: 16, gap: 12 },
   bespokeTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  pill: { borderWidth: 1, borderColor: colors.sand, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2 },
-  pillText: { fontFamily: fonts.sans, fontSize: 11, color: colors.ink },
-  bespokeTitle: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 28, color: colors.ink },
-  briefText: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 19, color: colors.ink },
+  pill: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2 },
+  pillText: { fontFamily: fonts.sans, fontSize: 12, color: colors.ink },
+  bespokeTitle: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 30, color: colors.ink },
+  briefText: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.ink },
 });

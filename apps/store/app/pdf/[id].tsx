@@ -3,7 +3,7 @@ import { Alert, FlatList, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, ErrorRetry, Input, ProductImage, Row, Sheet, Skeleton, Title } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, ErrorRetry, Input, ProductImage, Row, Sheet, Skeleton, Title, fonts } from '@tgc/ui';
 
 export default function PdfImport() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,7 +37,7 @@ export default function PdfImport() {
       {imp.brand_warning ? <Body style={{ color: 'crimson' }}>{String(imp.brand_warning)}</Body> : null}
       {(q.data.groups ?? []).map((g: any) => (
         <Card key={g.code} style={{ marginTop: 8 }}>
-          <Body style={{ fontWeight: '600' }}>{g.label} · {g.pages.length} pages</Body>
+          <Body style={{ fontFamily: fonts.sansMedium }}>{g.label} · {g.pages.length} pages</Body>
           <Row>
             {['claude', 'reader', 'skip'].map((d) => (
               <View key={d} style={{ flex: 1 }}><ActionButton title={d === 'claude' ? 'Claude' : d === 'reader' ? 'Reader' : 'Skip'} kind="ghost" onPress={() => decide.mutate({ decision: d, code: g.code })} /></View>
@@ -59,7 +59,7 @@ export default function PdfImport() {
             <Row>
               <ProductImage uri={p.image_url || p.image} size={64} />
               <View style={{ flex: 1 }}>
-                <Body style={{ fontWeight: '600' }}>Page {p.page_no}</Body>
+                <Body style={{ fontFamily: fonts.sansMedium }}>Page {p.page_no}</Body>
                 <Row style={{ flexWrap: 'wrap', gap: 4 }}>
                   <Badge text={p.decision || 'ok'} />
                   {(p.issue_codes || []).map((c: string) => <Badge key={c} text={(q.data.labels || {})[c] || c} tone="warn" />)}

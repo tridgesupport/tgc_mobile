@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { storeApi, useAuth } from '@tgc/core';
-import { Body, Button, Input, Title, colors, LegalLinks } from '@tgc/ui';
+import { Body, Button, Input, Segmented, Title, colors, LegalLinks } from '@tgc/ui';
 
 type Mode = 'password' | 'code' | 'link';
-const TABS: { key: Mode; label: string }[] = [
-  { key: 'password', label: 'Password' },
-  { key: 'code', label: 'Email code' },
-  { key: 'link', label: 'Magic link' },
+const TABS: { value: Mode; label: string }[] = [
+  { value: 'password', label: 'Password' },
+  { value: 'code', label: 'Email code' },
+  { value: 'link', label: 'Magic link' },
 ];
 
 export default function Login() {
@@ -61,14 +61,10 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
-        <Title style={{ fontSize: 38, marginBottom: 4 }}>TGC Store</Title>
+        <Title style={{ fontSize: 40, marginBottom: 4 }}>TGC Store</Title>
         <Body muted style={{ marginBottom: 20 }}>Sign in to manage your orders and catalogue.</Body>
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
-          {TABS.map((t) => (
-            <View key={t.key} style={{ flex: 1 }}>
-              <Button title={t.label} kind={mode === t.key ? 'primary' : 'ghost'} onPress={() => { setMode(t.key); setSent(false); setError(''); setInfo(''); }} />
-            </View>
-          ))}
+        <View style={{ marginHorizontal: -16, marginBottom: 12 }}>
+          <Segmented options={TABS} value={mode} onChange={(m) => { setMode(m); setSent(false); setError(''); setInfo(''); }} />
         </View>
         <Input testID="login.email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
         {mode === 'password' && (
@@ -87,7 +83,7 @@ export default function Login() {
           : <Button title="Email me a link" onPress={sendLink} loading={busy} />)}
         <View style={{ height: 16 }} />
         {mode === 'password' && <Button title="Forgot password?" kind="ghost" onPress={() => router.push('/forgot')} />}
-        <Button title="New vendor? Create an account" kind="ghost" onPress={() => router.push('/register-account')} />
+        <Button title="New vendor? Create an account" kind="ghost" style={{ marginTop: 8 }} onPress={() => router.push('/register-account')} />
         <LegalLinks agree />
       </ScrollView>
     </KeyboardAvoidingView>

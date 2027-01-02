@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Switch, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth } from '@tgc/core';
-import { ActionButton, Body, Button, Card, ErrorRetry, Input, Section, Skeleton, Title, LegalLinks } from '@tgc/ui';
+import { ActionButton, Body, Button, ErrorRetry, Input, Section, Skeleton, Title, LegalLinks, fonts, Group, ListRow, Toggle } from '@tgc/ui';
 
 const KEYS = [
   'contact_name', 'contact_phone', 'notify_email', 'brand_name', 'full_legal_name', 'logo_url', 'instagram_handle',
@@ -96,23 +96,23 @@ export default function Profile() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <Title style={{ fontSize: 22 }}>{d.brand_name}</Title>
-      <Body muted style={{ marginBottom: 16 }}>{user!.email} · {d.status}</Body>
+      <Title style={{ fontSize: 36 }}>{d.brand_name}</Title>
+      <Body muted style={{ marginBottom: 24 }}>{user!.email} · {d.status}</Body>
 
       <Section title="Customer queries and custom orders">
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 12 }}>
           <View style={{ flex: 1 }}>
             <Body>Allow product queries from customers</Body>
-            <Body muted style={{ fontSize: 12 }}>Receive pre-purchase questions on your products (personal phone numbers stay hidden).</Body>
+            <Body muted style={{ fontSize: 14, lineHeight: 20 }}>Receive pre-purchase questions on your products (personal phone numbers stay hidden).</Body>
           </View>
-          <Switch testID="profile.accepts_queries" value={acceptsQueries} onValueChange={setAcceptsQueries} />
+          <Toggle testID="profile.accepts_queries" value={acceptsQueries} onValueChange={setAcceptsQueries} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 12 }}>
           <View style={{ flex: 1 }}>
             <Body>Accept bespoke custom gift requests</Body>
-            <Body muted style={{ fontSize: 12 }}>Only opted-in brands receive bespoke gift brief notifications.</Body>
+            <Body muted style={{ fontSize: 14, lineHeight: 20 }}>Only opted-in brands receive bespoke gift brief notifications.</Body>
           </View>
-          <Switch testID="profile.accepts_custom" value={acceptsCustom} onValueChange={setAcceptsCustom} />
+          <Toggle testID="profile.accepts_custom" value={acceptsCustom} onValueChange={setAcceptsCustom} />
         </View>
       </Section>
 
@@ -123,22 +123,22 @@ export default function Profile() {
             keyboardType={/phone/.test(k) ? 'phone-pad' : /days|pin/.test(k) ? 'number-pad' : /email/.test(k) ? 'email-address' : 'default'} />
         ))}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-          <Body>Accepts returns</Body><Switch testID="profile.accepts_returns" value={acceptsReturns} onValueChange={setAcceptsReturns} />
+          <Body>Accepts returns</Body><Toggle testID="profile.accepts_returns" value={acceptsReturns} onValueChange={setAcceptsReturns} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-          <Body>Low-stock alerts</Body><Switch testID="profile.low_stock" value={lowStock} onValueChange={setLowStock} />
+          <Body>Low-stock alerts</Body><Toggle testID="profile.low_stock" value={lowStock} onValueChange={setLowStock} />
         </View>
         <ActionButton testID="profile.save" title="Save profile" onPress={() => save.mutate()} loading={save.isPending} />
       </Section>
 
-      <Section title="Payout and bank details (Encrypted)">
-        <Card style={{ marginBottom: 10 }}>
-          <Body style={{ fontWeight: '700', marginBottom: 4 }}>AES / Fernet Encrypted at Rest</Body>
-          <Body muted style={{ fontSize: 12, marginBottom: 8 }}>
+      <Section title="Payout and bank details">
+        <View style={{ marginBottom: 16 }}>
+          <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 4 }}>Encrypted at rest (AES / Fernet)</Body>
+          <Body muted style={{ fontSize: 14, lineHeight: 20, marginBottom: 8 }}>
             Your bank account number, IFSC, and holder name are encrypted in our database and masked on screen. They are used strictly for automated TGC vendor payouts.
           </Body>
-          <View testID="profile.masked_bank"><Body style={{ fontWeight: '600' }}>{maskedBank}</Body></View>
-        </Card>
+          <View testID="profile.masked_bank"><Body style={{ fontFamily: fonts.sansMedium }}>{maskedBank}</Body></View>
+        </View>
         {!editBank ? (
           <Button testID="profile.edit_bank" title="Update bank details" kind="ghost" onPress={() => setEditBank(true)} />
         ) : (
@@ -152,11 +152,11 @@ export default function Profile() {
         )}
       </Section>
 
-      <Section title="Catalogue and imports">
-        <Button title="How your catalogue reaches us" kind="ghost" onPress={() => router.push('/catalogue-source')} />
-        <Button testID="profile.brand_page" title="Brand page and Instagram" kind="ghost" onPress={() => router.push('/brand-page')} style={{ marginTop: 8 }} />
-        <Button testID="profile.video" title="Video to products" kind="ghost" onPress={() => router.push('/video-to-products')} style={{ marginTop: 8 }} />
-      </Section>
+      <Group title="Catalogue and imports" style={{ marginBottom: 24 }}>
+        <ListRow icon="cloud-upload-outline" title="How your catalogue reaches us" onPress={() => router.push('/catalogue-source')} />
+        <ListRow testID="profile.brand_page" icon="storefront-outline" title="Brand page and Instagram" onPress={() => router.push('/brand-page')} />
+        <ListRow testID="profile.video" icon="videocam-outline" title="Video to products" onPress={() => router.push('/video-to-products')} />
+      </Group>
 
       <Section title="Change password">
         <Input label="Current password" value={cur} onChangeText={setCur} secureTextEntry />
@@ -165,7 +165,7 @@ export default function Profile() {
       </Section>
 
       <Button title="Log out" kind="ghost" onPress={() => logout()} style={{ marginTop: 12 }} />
-      <Title style={{ fontSize: 18, marginTop: 32 }}>Delete account</Title>
+      <Title style={{ fontSize: 22, marginTop: 32, marginBottom: 8 }}>Delete account</Title>
       {!confirmDel ? (
         <Button title="Delete my account" kind="ghost" onPress={() => setConfirmDel(true)} />
       ) : (

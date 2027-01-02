@@ -29,7 +29,7 @@ jobs:
       - name: Skip if this app was not requested
         id: want
         run: |
-          if [ "${{ inputs.app }}" = "both" ] || [ "${{ inputs.app }}" = "${{ matrix.app }}" ]; then
+          if [ "${{ inputs.app || 'both' }}" = "both" ] || [ "${{ inputs.app }}" = "${{ matrix.app }}" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -47,6 +47,7 @@ jobs:
       - name: Use the newest installed Xcode
         if: steps.want.outputs.run == 'true'
         run: |
+          ls -d /Applications/Xcode*.app
           latest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$latest"
           xcodebuild -version
@@ -54,6 +55,29 @@ jobs:
       - name: Install dependencies
         if: steps.want.outputs.run == 'true'
         run: npm ci
+
+      - name: Patch expo-modules-jsi for Swift 6.2 (Xcode 26) data-race error
+        if: steps.want.outputs.run == 'true'
+        run: |
+          python3 - <<'PY'
+          p = "node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift"
+          s = open(p).read()
+          a = "    nonisolated(unsafe) let slot = buffer.baseAddress!\n"
+          b = "        try encode(JavaScriptValue.Slot(slot), runtime)\n"
+          assert a in s and b in s
+          s = s.replace(a, a + "    let slotAddress = UInt(bitPattern: slot)\n", 1)
+          s = s.replace(b, "        try encode(JavaScriptValue.Slot(UnsafeMutablePointer<facebook.jsi.Value>(bitPattern: slotAddress)!), runtime)\n", 1)
+          open(p, "w").write(s)
+          print("patched")
+          PY
+
+      - name: Patch react-native-agora header imports for RN 0.88
+        if: steps.want.outputs.run == 'true'
+        run: |
+          d=node_modules/react-native-agora/ios
+          sed -i '' 's|#import "RCTBridge.h"|#import <React/RCTBridge.h>|' "$d/AgoraRtcSurfaceViewManager.mm"
+          sed -i '' 's|#import "RCTFabricComponentsPlugins.h"|#import <React/RCTFabricComponentsPlugins.h>|' "$d/AgoraRtcSurfaceView.mm"
+          grep -n "RCTBridge.h\|RCTFabricComponentsPlugins.h" "$d"/*.mm
 
       - name: Generate the iOS project
         if: steps.want.outputs.run == 'true'
@@ -90,13 +114,19 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            | tail -n 60
+            > build.log 2>&1 && rc=0 || rc=$?
+          echo "xcodebuild exit $rc"
+          if [ "$rc" != 0 ]; then
+            grep -nE "error:|\*\* BUILD|Script-.*\.sh|ERROR|Error:" build.log | cut -c1-500 | head -60
+            exit $rc
+          fi
 
       - name: Package .ipa
         if: steps.want.outputs.run == 'true'
         working-directory: apps/${{ matrix.app }}/ios
         run: |
           APP=$(ls -d build/Build/Products/Release-iphoneos/*.app | head -1)
+          test -d "$APP"
           rm -rf Payload && mkdir Payload
           cp -R "$APP" Payload/
           zip -qry "../../../TGC-${{ matrix.app }}.ipa" Payload
@@ -108,3 +138,10 @@ jobs:
           name: TGC-${{ matrix.app }}-ipa
           path: TGC-${{ matrix.app }}.ipa
           retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: buildlog-${{ matrix.app }}
+          path: apps/${{ matrix.app }}/ios/build.log
+          retention-days: 3

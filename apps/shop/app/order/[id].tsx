@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, Button, Badge, EmptyState, formatINR } from '@tgc/ui';
+import { colors, fonts, Button, Badge, EmptyState, formatINR, radius } from '@tgc/ui';
 import { PAD } from '../../src/ui';
 import { OrderStatus, useData } from '../../src/session';
 import { LIVE } from '../../src/api';
@@ -59,10 +59,10 @@ export default LIVE ? LiveOrder : DemoOrder;
 
 const s = StyleSheet.create({
   thanks: { alignItems: 'center', gap: 4, paddingVertical: 12 },
-  title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  card: { padding: 14, backgroundColor: colors.card, borderRadius: 4, borderWidth: 1, borderColor: colors.sand, gap: 8 },
+  card: { padding: 16, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, gap: 8 },
   step: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  b: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
+  b: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink },
   m: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
 });

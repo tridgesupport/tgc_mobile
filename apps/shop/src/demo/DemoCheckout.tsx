@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
-import { colors, fonts, Button, Input, Segmented, Sheet, formatINR } from '@tgc/ui';
+import { colors, fonts, Button, Input, Segmented, Sheet, formatINR, radius } from '@tgc/ui';
 import { PAD } from '../ui';
 import { Address, useCart, useData } from '../session';
 import { payFake, quoteDelivery } from '../mock/api';
@@ -95,13 +95,13 @@ export default function DemoCheckout() {
 }
 
 const s = StyleSheet.create({
-  h: { fontFamily: fonts.sansMedium, fontSize: 13, letterSpacing: 1, color: colors.gold, textTransform: 'uppercase', marginTop: 6 },
-  card: { padding: 14, backgroundColor: colors.card, borderRadius: 4, borderWidth: 1, borderColor: colors.sand, gap: 6 },
+  h: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginTop: 20, marginBottom: 10 },
+  card: { padding: 16, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, gap: 6 },
   on: { borderColor: colors.ink },
-  b: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
+  b: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink },
   m: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   tot: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink },
   link: { fontFamily: fonts.sansMedium, color: colors.ink, textDecorationLine: 'underline' },
-  err: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger },
+  err: { fontFamily: fonts.sans, fontSize: 14, color: colors.danger },
 });

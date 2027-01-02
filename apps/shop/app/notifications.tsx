@@ -2,7 +2,7 @@ import React, { useCallback, useEffect } from 'react';
 import { FlatList, Pressable, Text, View, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { colors, fonts, EmptyState, ErrorRetry, Skeleton } from '@tgc/ui';
+import { colors, fonts, EmptyState, ErrorRetry, Skeleton, radius } from '@tgc/ui';
 import { PAD } from '../src/ui';
 import { LIVE, ServerNotification, notificationsApi } from '../src/api';
 import { SignInPrompt } from '../src/live/SignInPrompt';
@@ -66,8 +66,8 @@ function List({ rows, refreshing, onRefresh }: { rows: Row[]; refreshing?: boole
   );
 }
 const s = StyleSheet.create({
-  card: { padding: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4, gap: 3 },
-  t: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
-  b: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
-  at: { fontFamily: fonts.sans, fontSize: 11, color: colors.muted, marginTop: 2 },
+  card: { padding: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.card, gap: 3 },
+  t: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink },
+  b: { fontFamily: fonts.sans, fontSize: 16, color: colors.muted },
+  at: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 2 },
 });

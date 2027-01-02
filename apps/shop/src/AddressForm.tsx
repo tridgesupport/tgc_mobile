@@ -71,9 +71,9 @@ export function AddressForm({ value, onChange, pin, defaultName = '', defaultPho
 
 const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: colors.sand, backgroundColor: colors.card },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  chipText: { fontFamily: fonts.sans, fontSize: 13, color: colors.ink },
-  note: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted, marginBottom: 12 },
-  bad: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger, marginBottom: 12 },
+  chipText: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink },
+  note: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginBottom: 12 },
+  bad: { fontFamily: fonts.sans, fontSize: 14, color: colors.danger, marginBottom: 12 },
 });

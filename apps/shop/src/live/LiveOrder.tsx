@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { colors, fonts, Button, Badge, EmptyState, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
+import { colors, fonts, Button, Badge, EmptyState, ErrorRetry, Skeleton, formatINR, radius } from '@tgc/ui';
 import { ApiError, imgSource, ordersApi, OrderStatus, unwrapLink } from '../api';
 import { formatAddress } from '../address';
 import { PAD } from '../ui';
@@ -56,7 +56,7 @@ export default function LiveOrder() {
       <View style={s.card}>
         {o.items?.map((l, i) => (
           <View key={l.id ?? i} style={s.row}>
-            {l.imageUrl ? <Image source={imgSource(l.imageUrl)} style={s.thumb} contentFit="contain" /> : null}
+            {l.imageUrl ? <Image source={imgSource(l.imageUrl)} style={s.thumb} contentFit="cover" /> : null}
             <View style={{ flex: 1 }}>
               <Text style={s.b} numberOfLines={2}>{l.quantity} × {l.name}</Text>
               {l.parts?.length ? <Text style={s.m}>{l.parts.map(p => p.name).join(' · ')}</Text> : null}
@@ -93,11 +93,11 @@ export default function LiveOrder() {
 
 const s = StyleSheet.create({
   thanks: { alignItems: 'center', gap: 4, paddingVertical: 12 },
-  title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  card: { padding: 14, backgroundColor: colors.card, borderRadius: 4, borderWidth: 1, borderColor: colors.sand, gap: 8 },
+  card: { padding: 16, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, gap: 8 },
   step: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  thumb: { width: 48, height: 60, borderRadius: 3, backgroundColor: colors.sand },
-  b: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
+  thumb: { width: 48, height: 60, borderRadius: radius.control, backgroundColor: colors.sand },
+  b: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink },
   m: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
 });

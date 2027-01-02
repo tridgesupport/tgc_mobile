@@ -1,11 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { FlashList } from '@shopify/flash-list';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showToast, storeApi, useAuth, type BrandPage, type BrandPagePatch, type IgKind, type IgMedia } from '@tgc/core';
-import { ActionButton, Body, Button, ErrorRetry, Input, ProductImage, Row, Section, Segmented, Skeleton, colors } from '@tgc/ui';
+import { ActionButton, Body, Button, ErrorRetry, Input, ProductImage, Row, Section, Segmented, Skeleton, colors, Toggle } from '@tgc/ui';
 
 type TextKey = 'brand_slug' | 'brand_bio' | 'logo_url' | 'brand_banner_url' | 'instagram_handle';
 const URL_KEYS: TextKey[] = ['logo_url', 'brand_banner_url'];
@@ -99,7 +99,7 @@ export default function BrandPageScreen() {
         <Input testID="brand.instagram" label="Instagram handle" autoCapitalize="none" autoCorrect={false} {...field('instagram_handle')} />
         <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
           <Body>Show my Instagram feed</Body>
-          <Switch value={showFeed} onValueChange={(v) => setEdits((e) => ({ ...e, show_instagram_feed: v }))} />
+          <Toggle value={showFeed} onValueChange={(v) => setEdits((e) => ({ ...e, show_instagram_feed: v }))} />
         </Row>
         <ActionButton testID="brand.save" title="Save brand page" onPress={submit} loading={save.isPending} />
       </Section>
@@ -152,7 +152,7 @@ export default function BrandPageScreen() {
               >
                 <ProductImage uri={m.thumbnail_url} size={96} />
               </Pressable>
-              <Body muted style={{ fontSize: 11 }}>{done ? 'Added' : on ? '✓ Selected' : m.media_kind}</Body>
+              <Body muted style={{ fontSize: 12 }}>{done ? 'Added' : on ? '✓ Selected' : m.media_kind}</Body>
               {m.video_url ? (
                 <Pressable disabled={frames.isPending} onPress={() => frames.mutate(m.id)} hitSlop={8}>
                   <Body style={{ fontSize: 12, textDecorationLine: 'underline' }}>
@@ -165,10 +165,10 @@ export default function BrandPageScreen() {
         }}
       />
       {selected.length ? (
-        <View style={{ padding: 16, borderTopWidth: 1, borderColor: colors.sand, gap: 8 }}>
+        <View style={{ padding: 16, borderTopWidth: 1, borderColor: colors.line, gap: 8 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body>Let AI fill in the details</Body>
-            <Switch value={aiExtract} onValueChange={setAiExtract} />
+            <Toggle value={aiExtract} onValueChange={setAiExtract} />
           </Row>
           <ActionButton testID="brand.to_products" title={`Add ${selected.length} as products`} onPress={() => toProducts.mutate()} loading={toProducts.isPending} />
           <Button title="Clear selection" kind="ghost" onPress={() => setSelected([])} />

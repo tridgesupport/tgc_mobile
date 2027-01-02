@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View, Text, StyleSheet, Switch } from 'react-native';
+import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { colors, fonts, Button, Input, EmptyState, Skeleton, formatINR } from '@tgc/ui';
+import { colors, fonts, Button, Input, EmptyState, Skeleton, formatINR, radius, Toggle } from '@tgc/ui';
 import { addressApi, ApiError, checkoutApi, deliveryApi, PaymentResult, PAY_RETURN, SavedAddress } from '../api';
 import { AddressDraft, cleanAddress, formatAddress } from '../address';
 import { AddressForm, Chip, usePincode } from '../AddressForm';
@@ -167,7 +167,7 @@ function Form() {
   if (!cart.lines.length) return <EmptyState text="Your cart is empty." />;
 
   const toggle = (label: string, value: boolean, onChange: (v: boolean) => void, testID: string) => (
-    <View style={s.row}><Text style={[s.t, { flex: 1 }]}>{label}</Text><Switch value={value} onValueChange={onChange} trackColor={{ true: colors.gold }} testID={testID} /></View>
+    <View style={s.row}><Text style={[s.t, { flex: 1 }]}>{label}</Text><Toggle value={value} onValueChange={onChange} testID={testID} /></View>
   );
 
   return (
@@ -249,14 +249,14 @@ function Form() {
 }
 
 const s = StyleSheet.create({
-  h: { fontFamily: fonts.sansMedium, fontSize: 13, letterSpacing: 1, color: colors.gold, textTransform: 'uppercase', marginTop: 12, marginBottom: 10 },
-  card: { padding: 14, backgroundColor: colors.card, borderRadius: 4, borderWidth: 1, borderColor: colors.sand, gap: 8, marginBottom: 14 },
+  h: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginTop: 20, marginBottom: 10 },
+  card: { padding: 16, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, gap: 8, marginBottom: 16 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   area: { minHeight: 70, textAlignVertical: 'top' },
-  t: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
+  t: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink },
   m: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
-  small: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted },
-  tot: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink },
-  err: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger },
+  small: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  tot: { fontFamily: fonts.sansMedium, fontSize: 22, color: colors.ink },
+  err: { fontFamily: fonts.sans, fontSize: 14, color: colors.danger },
 });

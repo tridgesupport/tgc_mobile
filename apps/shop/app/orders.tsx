@@ -1,7 +1,7 @@
 import React from 'react';
 import { FlatList, Pressable, Text, View, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
-import { colors, fonts, Badge, EmptyState, formatINR } from '@tgc/ui';
+import { colors, fonts, Badge, EmptyState, formatINR, radius } from '@tgc/ui';
 import { PAD } from '../src/ui';
 import { useData } from '../src/session';
 import { LIVE } from '../src/api';
@@ -24,9 +24,9 @@ function DemoOrders() {
 export default LIVE ? LiveOrders : DemoOrders;
 
 const s = StyleSheet.create({
-  card: { padding: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4, gap: 4 },
+  card: { padding: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.card, gap: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   id: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink },
-  m: { fontFamily: fonts.sans, color: colors.muted, fontSize: 13 },
+  m: { fontFamily: fonts.sans, color: colors.muted, fontSize: 14 },
   total: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
 });

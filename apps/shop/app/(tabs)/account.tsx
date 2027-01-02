@@ -2,23 +2,13 @@ import React, { useState } from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, Button, Body, Input, LegalLinks } from '@tgc/ui';
+import { colors, fonts, Button, Body, Group, Input, LegalLinks, ListRow } from '@tgc/ui';
 import { PAD } from '../../src/ui';
 import { LIVE } from '../../src/api';
 import { useOrders } from '../../src/live/queries';
 import { useAuth, useData, useWishlist } from '../../src/session';
 
-function Row({ icon, label, href, badge, onPress, danger }: { icon: keyof typeof Ionicons.glyphMap; label: string; href?: string; badge?: number; onPress?: () => void; danger?: boolean }) {
-  return (
-    <Pressable style={s.row} onPress={onPress ?? (() => router.push(href as never))} testID={`row-${label}`}>
-      <Ionicons name={icon} size={20} color={danger ? colors.danger : colors.ink} />
-      <Text style={[s.rowText, danger && { color: colors.danger }]}>{label}</Text>
-      {badge ? <View style={s.badge}><Text style={s.badgeText}>{badge}</Text></View> : null}
-      <Ionicons name="chevron-forward" size={16} color={colors.muted} />
-    </Pressable>
-  );
-}
+const go = (href: string) => () => router.push(href as never);
 
 export default function Account() {
   const { user, signOut, updateUser } = useAuth();
@@ -51,30 +41,36 @@ export default function Account() {
                 <Body muted>{user.email}  ·  Edit name</Body>
               </Pressable>
             )}
-            <View style={{ marginTop: 20 }}>
-              <Row icon="receipt-outline" label="My orders" href="/orders" badge={orderCount || undefined} />
-              <Row icon="heart-outline" label="Wishlist" href="/wishlist" badge={wish.slugs.length || undefined} />
-              <Row icon="location-outline" label="Addresses" href="/addresses" />
-              <Row icon="notifications-outline" label="Notifications" href="/notifications" badge={unread || undefined} />
-              <Row icon="brush-outline" label="Bespoke requests" href="/bespoke" />
-              {LIVE ? <Row icon="gift-outline" label="Your hampers" href="/ai-hampers" /> : null}
-              <Row icon="help-circle-outline" label="How The Gift Collective works" href="/welcome" />
-              <Row icon="log-out-outline" label="Sign out" onPress={signOut} />
-              <Row icon="trash-outline" label="Delete account" onPress={confirmDelete} danger />
-            </View>
+            <Group style={s.group}>
+              <ListRow testID="row-My orders" icon="receipt-outline" title="My orders" value={orderCount || undefined} onPress={go('/orders')} />
+              <ListRow testID="row-Wishlist" icon="heart-outline" title="Wishlist" value={wish.slugs.length || undefined} onPress={go('/wishlist')} />
+              <ListRow testID="row-Notifications" icon="notifications-outline" title="Notifications" value={unread ? `${unread} new` : undefined} onPress={go('/notifications')} />
+              <ListRow testID="row-Addresses" icon="location-outline" title="Addresses" onPress={go('/addresses')} />
+            </Group>
+            <Group style={s.group}>
+              <ListRow testID="row-Bespoke requests" icon="brush-outline" title="Bespoke requests" onPress={go('/bespoke')} />
+              {LIVE ? <ListRow testID="row-Your hampers" icon="gift-outline" title="Your hampers" onPress={go('/ai-hampers')} /> : null}
+              <ListRow testID="row-How The Gift Collective works" icon="help-circle-outline" title="How The Gift Collective works" onPress={go('/welcome')} />
+            </Group>
+            <Group style={s.group}>
+              <ListRow testID="row-Sign out" icon="log-out-outline" title="Sign out" onPress={signOut} />
+              <ListRow testID="row-Delete account" icon="trash-outline" title="Delete account" tone="danger" onPress={confirmDelete} />
+            </Group>
             <LegalLinks />
           </>
         ) : (
           <>
             <Body muted>Sign in to keep your cart, wishlist and orders across devices.</Body>
             <Button title="Sign in or create account" onPress={() => router.push('/login')} style={{ marginTop: 16 }} />
-            <View style={{ marginTop: 20 }}>
-              <Row icon="receipt-outline" label="My orders" href="/orders" />
-              <Row icon="heart-outline" label="Wishlist" href="/wishlist" badge={wish.slugs.length || undefined} />
-              <Row icon="notifications-outline" label="Notifications" href="/notifications" />
-              <Row icon="brush-outline" label="Bespoke requests" href="/bespoke" />
-              <Row icon="help-circle-outline" label="How The Gift Collective works" href="/welcome" />
-            </View>
+            <Group style={s.group}>
+              <ListRow testID="row-My orders" icon="receipt-outline" title="My orders" onPress={go('/orders')} />
+              <ListRow testID="row-Wishlist" icon="heart-outline" title="Wishlist" value={wish.slugs.length || undefined} onPress={go('/wishlist')} />
+              <ListRow testID="row-Notifications" icon="notifications-outline" title="Notifications" onPress={go('/notifications')} />
+            </Group>
+            <Group style={s.group}>
+              <ListRow testID="row-Bespoke requests" icon="brush-outline" title="Bespoke requests" onPress={go('/bespoke')} />
+              <ListRow testID="row-How The Gift Collective works" icon="help-circle-outline" title="How The Gift Collective works" onPress={go('/welcome')} />
+            </Group>
             <LegalLinks />
           </>
         )}
@@ -84,10 +80,7 @@ export default function Account() {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 34, color: colors.ink, marginBottom: 12 },
-  name: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: colors.sand },
-  rowText: { flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
-  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontFamily: fonts.sansMedium, fontSize: 12, color: '#fff' },
+  title: { fontFamily: fonts.serif, fontSize: 40, color: colors.ink, marginBottom: 8 },
+  name: { fontFamily: fonts.sansMedium, fontSize: 20, color: colors.ink },
+  group: { marginTop: 24 },
 });

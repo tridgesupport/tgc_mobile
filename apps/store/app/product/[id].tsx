@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { savePatch, storeApi, useAuth, type Product, type ProductPatch } from '@tgc/core';
-import { ActionButton, Body, Button, Input, ProductImage, Row, Title, colors } from '@tgc/ui';
+import { ActionButton, Body, Button, Input, ProductImage, Row, Title, colors, fonts, Toggle } from '@tgc/ui';
 
 type RetMode = 'default' | 'yes' | 'no';
 const initRet = (v?: boolean | null): RetMode => (v === true ? 'yes' : v === false ? 'no' : 'default');
@@ -89,7 +89,7 @@ export default function ProductEdit() {
       <Input testID="product.stock" label="Stock" value={stock} onChangeText={setStock} keyboardType="number-pad" />
       <Input testID="product.moq" label="Minimum order quantity (MOQ)" value={moq} onChangeText={setMoq} keyboardType="number-pad" />
       <Input testID="product.delivery_days" label="Delivery days" value={days} onChangeText={setDays} keyboardType="number-pad" />
-      <Body style={{ fontWeight: '600', marginBottom: 6 }}>Return policy for this product</Body>
+      <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 6 }}>Return policy for this product</Body>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
         {([
           ['default', 'Store default'],
@@ -112,7 +112,7 @@ export default function ProductEdit() {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <Body>Visible on the website</Body>
-        <Switch testID="product.visible" value={visible} onValueChange={setVisible} />
+        <Toggle testID="product.visible" value={visible} onValueChange={setVisible} />
       </View>
       {!visible && p.show_product !== false ? <Input label="Why are you hiding it? (required)" value={reason} onChangeText={setReason} /> : null}
       <ActionButton testID="product.save" title="Save" onPress={save} loading={busy} />

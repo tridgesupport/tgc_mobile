@@ -63,5 +63,5 @@ function Waiting({ id, userId }: { id: string; userId: string }) {
 const s = StyleSheet.create({
   page: { flex: 1, padding: PAD, gap: 12 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink },
 });

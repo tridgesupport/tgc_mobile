@@ -63,8 +63,8 @@ function Detail({ email }: { email: string }) {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 34, color: colors.ink },
-  body: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.ink },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink },
+  body: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 22, color: colors.ink },
   muted: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
   note: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink, backgroundColor: colors.sand, borderRadius: 8, padding: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

@@ -119,11 +119,11 @@ function Bubble({ m, onCallBack, onReport }: { m: BespokeMessage; onCallBack?: (
     <Pressable style={[s.bubble, mine ? s.mine : s.theirs]} onLongPress={onReport} testID={`chat-message-${m.sender}`}>
       {p ? (
         <Pressable style={s.product} onPress={() => router.push(`/product/id:${p.id}`)} testID={`chat-product-${p.id}`}>
-          {p.image ? <Image source={imgSource('/api/image?url=' + encodeURIComponent(p.image))} style={s.thumb} contentFit="contain" /> : null}
+          {p.image ? <Image source={imgSource('/api/image?url=' + encodeURIComponent(p.image))} style={s.thumb} contentFit="cover" /> : null}
           <View style={{ flex: 1 }}>
             <Text style={s.productName}>{p.title}</Text>
             {p.price != null ? <Text style={s.time}>{formatINR(p.price)}</Text> : null}
-            <Text style={s.link}>View and buy →</Text>
+            <Text style={s.link}>View and buy</Text>
           </View>
         </Pressable>
       ) : null}
@@ -138,19 +138,19 @@ function Bubble({ m, onCallBack, onReport }: { m: BespokeMessage; onCallBack?: (
 
 const s = StyleSheet.create({
   callLine: { alignSelf: 'center', textAlign: 'center' },
-  bubble: { maxWidth: '85%', borderRadius: 12, padding: 10, gap: 6, borderWidth: 1, borderColor: colors.sand },
+  bubble: { maxWidth: '85%', borderRadius: 12, padding: 10, gap: 6, borderWidth: 1, borderColor: colors.line },
   mine: { alignSelf: 'flex-end', backgroundColor: colors.sand },
   theirs: { alignSelf: 'flex-start', backgroundColor: colors.card },
-  body: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
-  time: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted },
-  link: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.gold },
+  body: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
+  time: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  link: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.goldInk },
   product: { flexDirection: 'row', gap: 10, width: 240, alignItems: 'center' },
   thumb: { width: 64, height: 64, borderRadius: 6, backgroundColor: colors.sand },
   productName: { fontFamily: fonts.serif, fontSize: 18, color: colors.ink },
   attach: { width: 200, height: 200, borderRadius: 8, backgroundColor: colors.sand },
-  bar: { paddingHorizontal: PAD, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.sand, backgroundColor: colors.card },
+  bar: { paddingHorizontal: PAD, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.card },
   compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  input: { flex: 1, maxHeight: 120, minHeight: 46, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.sand, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
+  input: { flex: 1, maxHeight: 120, minHeight: 46, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
   closed: { fontFamily: fonts.sans, color: colors.muted, textAlign: 'center', paddingVertical: 10 },
-  error: { fontFamily: fonts.sans, color: colors.danger, fontSize: 13, marginBottom: 6 },
+  error: { fontFamily: fonts.sans, color: colors.danger, fontSize: 14, marginBottom: 6 },
 });

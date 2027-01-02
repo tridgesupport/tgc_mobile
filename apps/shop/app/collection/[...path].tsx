@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, router } from 'expo-router';
 import { useInfiniteQuery, useQuery, keepPreviousData } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
-import { colors, fonts, EmptyState, Skeleton, SearchBar, Segmented, ErrorRetry } from '@tgc/ui';
+import { colors, fonts, EmptyState, SearchBar, ErrorRetry, radius } from '@tgc/ui';
 import { catalogue, CatalogueSort, PriceRange, TreeNode } from '../../src/api';
-import { PAD, ProductTile } from '../../src/ui';
+import { CollectionTile, PAD, ProductTile, TileSkeleton } from '../../src/ui';
 
 const PAGE = 24;
 const SORTS: { value: CatalogueSort; label: string }[] = [
@@ -30,7 +31,7 @@ export default function Collection() {
   const [sort, setSort] = useState<CatalogueSort>('selection');
   const [brands, setBrands] = useState<string[]>([]);
   const [prices, setPrices] = useState<PriceRange[]>([]);
-  const [open, setOpen] = useState<'brand' | 'price' | null>(null);
+  const [open, setOpen] = useState<'sort' | 'brand' | 'price' | null>(null);
   const tree = useQuery({ queryKey: ['tree'], queryFn: catalogue.tree });
   const node = tree.data ? find(tree.data, path) : null;
   const list = useInfiniteQuery({
@@ -43,8 +44,14 @@ export default function Collection() {
   const first = list.data?.pages[0];
   const filtering = brands.length + prices.length > 0;
   const pill = (key: string, label: string, on: boolean, onPress: () => void) => (
-    <Pressable key={key} style={[s.pill, on && s.on]} onPress={onPress} testID={`filter-${key}`} accessibilityState={{ selected: on }}>
-      <Text style={s.pillText}>{label}</Text>
+    <Pressable key={key} style={[s.pill, on && s.on]} onPress={onPress} accessibilityRole="button" testID={`filter-${key}`} accessibilityState={{ selected: on }}>
+      <Text style={[s.pillText, on && { color: colors.cream }]}>{label}</Text>
+    </Pressable>
+  );
+  const menu = (key: 'sort' | 'brand' | 'price', label: string, on: boolean) => (
+    <Pressable style={[s.menu, on && s.on]} onPress={() => setOpen(open === key ? null : key)} testID={`filter-${key}`} accessibilityRole="button" accessibilityState={{ expanded: open === key }}>
+      <Text style={[s.pillText, on && { color: colors.cream }]}>{label}</Text>
+      <Ionicons name={open === key ? 'chevron-up' : 'chevron-down'} size={16} color={on ? colors.cream : colors.ink} />
     </Pressable>
   );
   return (
@@ -53,25 +60,24 @@ export default function Collection() {
       <FlashList
         data={items} numColumns={2} keyExtractor={i => i.slug}
         contentContainerStyle={{ padding: PAD }}
-        renderItem={({ item }) => <ProductTile item={item} />}
+        renderItem={({ item, index }) => <View style={index % 2 ? { alignItems: 'flex-end' } : undefined}><ProductTile item={item} /></View>}
         onEndReached={() => list.hasNextPage && list.fetchNextPage()} onEndReachedThreshold={0.6}
         ListHeaderComponent={
-          <View style={{ marginBottom: 12 }}>
+          <View style={{ marginBottom: 20 }}>
             <View style={{ marginHorizontal: -PAD }}>
               <SearchBar value={q} onChangeText={setQ} placeholder="Search this collection" />
             </View>
             {node?.children.length ? (
-              <View style={s.pills}>
-                {node.children.map(c => <Pressable key={c.id} style={s.pill} onPress={() => router.push(`/collection/${c.path}`)}><Text style={s.pillText}>{c.name}</Text></Pressable>)}
-              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.strip}>
+                {node.children.map(c => <CollectionTile key={c.id} node={c} width={104} />)}
+              </ScrollView>
             ) : null}
-            <View style={{ marginHorizontal: -PAD }}>
-              <Segmented options={SORTS} value={sort} onChange={setSort} />
-            </View>
-            <View style={s.pills}>
-              {pill('brand', `Brand${brands.length ? ` (${brands.length})` : ''} ${open === 'brand' ? '▴' : '▾'}`, brands.length > 0, () => setOpen(open === 'brand' ? null : 'brand'))}
-              {pill('price', `Price${prices.length ? ` (${prices.length})` : ''} ${open === 'price' ? '▴' : '▾'}`, prices.length > 0, () => setOpen(open === 'price' ? null : 'price'))}
-            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.strip} keyboardShouldPersistTaps="handled">
+              {menu('sort', SORTS.find(o => o.value === sort)!.label, false)}
+              {menu('brand', `Brand${brands.length ? ` (${brands.length})` : ''}`, brands.length > 0)}
+              {menu('price', `Price${prices.length ? ` (${prices.length})` : ''}`, prices.length > 0)}
+            </ScrollView>
+            {open === 'sort' ? <View style={s.pills}>{SORTS.map(o => pill(`sort-${o.value}`, o.label, sort === o.value, () => { setSort(o.value); setOpen(null); }))}</View> : null}
             {open === 'brand' ? <View style={s.pills}>{(first?.brands ?? []).map(b => pill(`brand-${b}`, b, brands.includes(b), () => setBrands(toggle(brands, b))))}</View> : null}
             {open === 'price' ? <View style={s.pills}>{PRICES.map(r => pill(`price-${r.value}`, r.label, prices.includes(r.value), () => setPrices(toggle(prices, r.value))))}</View> : null}
             {filtering && first ? (
@@ -82,7 +88,7 @@ export default function Collection() {
             ) : null}
           </View>
         }
-        ListEmptyComponent={list.isLoading ? <Skeleton height={200} count={2} />
+        ListEmptyComponent={list.isLoading ? <TileSkeleton />
           : list.error ? <ErrorRetry message={(list.error as Error).message} onRetry={list.refetch} />
           : filtering || q
             ? <EmptyState text="No products match the selected filters." action={{ label: 'Clear filters', onPress: () => { setBrands([]); setPrices([]); setQ(''); }, testID: 'collection-empty-clear' }} />
@@ -94,11 +100,14 @@ export default function Collection() {
 }
 
 const s = StyleSheet.create({
+  bleed: { marginHorizontal: -PAD },
+  strip: { paddingHorizontal: PAD, gap: 8, paddingTop: 16 },
+  menu: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: radius.control, borderWidth: 1, borderColor: '#CFC3B3', backgroundColor: colors.card },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  pill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, backgroundColor: colors.sand },
-  on: { backgroundColor: colors.gold },
+  pill: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.sand },
+  on: { backgroundColor: colors.ink },
   summary: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  count: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted },
-  clear: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink, textDecorationLine: 'underline' },
-  pillText: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink },
+  count: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  clear: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink, textDecorationLine: 'underline' },
+  pillText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink },
 });

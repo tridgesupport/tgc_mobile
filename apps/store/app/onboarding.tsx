@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import { showToast, storeApi, useAuth } from '@tgc/core';
-import { ActionButton, Body, Button, Card, Input, Title, colors } from '@tgc/ui';
+import { ActionButton, Body, Button, Card, Input, Title, colors, fonts, Toggle as Switch } from '@tgc/ui';
 
 const DRAFT_KEY = 'tgc_vendor_draft_v1';
 const validatePAN = (v: string) => /^[A-Z]{5}[0-9]{4}[A-Z]$/.test((v || '').toUpperCase());
@@ -336,7 +336,7 @@ export default function Onboarding() {
             <Toggle label="Allow customers to send pre-purchase questions about my products (customer & maker phone numbers stay private)." value={!!d.acceptsCustomerQueries} onChange={(v) => set('acceptsCustomerQueries', v)} />
           </Card>
           <Card style={{ marginBottom: 12 }}>
-            <Body style={{ fontWeight: '700', marginBottom: 8 }}>Your websites</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 8 }}>Your websites</Body>
             {sites.map((w, i) => (
               <View key={i} style={{ marginBottom: 8 }}>
                 <Input label={`Website ${i + 1}`} value={w.url || ''} onChangeText={(v) => setSite(i, { url: v, is_shopify: undefined, is_shopify_manual: false })} onEndEditing={() => detect(i)} autoCapitalize="none" keyboardType="url" />
@@ -352,7 +352,7 @@ export default function Onboarding() {
             {sites.length < 5 && <Button title="Add another website" kind="ghost" onPress={() => setD((p) => ({ ...p, websites: [...(p.websites || []), { url: '' }] }))} />}
           </Card>
           <Card style={{ marginBottom: 12 }}>
-            <Body style={{ fontWeight: '700', marginBottom: 8 }}>How should we get your products?</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 8 }}>How should we get your products?</Body>
             {cm.map((m) => <Choice key={m} label={METHODS[m].label} sub={METHODS[m].sub} on={d.catalogueSource === m} onPress={() => set('catalogueSource', m)} />)}
             {d.catalogueSource === 'reporting_app' && (<>
               <Input label="Google Sheet link" value={d.sheetUrl || ''} onChangeText={(v) => { set('sheetUrl', v); set('sheetVerified', false); }} autoCapitalize="none" />
@@ -367,14 +367,14 @@ export default function Onboarding() {
 
         {step === 1 && (
           <Card>
-            <Body style={{ fontWeight: '700', marginBottom: 6 }}>Standard processing time (days)</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 6 }}>Standard processing time (days)</Body>
             <Chips items={DAYS.map((x) => ({ v: String(x), l: String(x) }))} isOn={(v) => String(d.processingDays) === v} onToggle={(v) => set('processingDays', v)} />
-            <Body style={{ fontWeight: '700', marginBottom: 6 }}>Warehouse cities *</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 6 }}>Warehouse cities *</Body>
             <Chips items={CITIES.map((c) => ({ v: c, l: c }))} isOn={(v) => (d.warehouseCities || []).includes(v)}
               onToggle={(v) => set('warehouseCities', (d.warehouseCities || []).includes(v) ? d.warehouseCities.filter((c: string) => c !== v) : [...(d.warehouseCities || []), v])} />
             <Toggle label="Accepts returns on standard (non-custom) orders?" value={d.acceptsReturns === true} onChange={(v) => set('acceptsReturns', v)} />
             {d.acceptsReturns === true && (<>
-              <Body style={{ fontWeight: '700', marginBottom: 6 }}>Return window (days)</Body>
+              <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 6 }}>Return window (days)</Body>
               <Chips items={[7, 10, 14, 30].map((x) => ({ v: String(x), l: String(x) }))} isOn={(v) => String(d.returnDays || '14') === v} onToggle={(v) => set('returnDays', v)} />
               <Input label="Returns email" value={d.returnsEmail || ''} onChangeText={(v) => set('returnsEmail', v)} autoCapitalize="none" keyboardType="email-address" />
               <Input label="Returns phone" value={d.returnsPhone || ''} onChangeText={(v) => set('returnsPhone', v)} keyboardType="phone-pad" />
@@ -397,14 +397,14 @@ export default function Onboarding() {
             {d.pan ? <Body style={{ color: validatePAN(d.pan) ? '#2a7' : colors.danger, marginBottom: 8, fontSize: 12 }}>{validatePAN(d.pan) ? 'Valid PAN format' : 'Format: 5 letters, 4 digits, 1 letter'}</Body> : null}
             <Input label="GST (optional)" value={(d.gst || '').toUpperCase()} onChangeText={(v) => set('gst', v.toUpperCase())} autoCapitalize="characters" maxLength={15} />
             {d.gst ? <Body style={{ color: validateGST(d.gst) ? '#2a7' : colors.danger, marginBottom: 8, fontSize: 12 }}>{validateGST(d.gst) ? 'Valid GST format' : 'GST: 15 characters, e.g. 22AAAAA0000A1Z5'}</Body> : null}
-            <Body style={{ fontWeight: '700', marginBottom: 6 }}>Business type</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 6 }}>Business type</Body>
             <Chips items={BUSINESS_TYPES.map(([v, l]) => ({ v, l }))} isOn={(v) => d.businessType === v} onToggle={(v) => set('businessType', d.businessType === v ? '' : v)} />
           </Card>
         </>)}
 
         {step === 3 && (
           <Card>
-            <Body style={{ fontWeight: '700', marginBottom: 4 }}>AES / Fernet Encrypted Banking</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 4 }}>AES / Fernet Encrypted Banking</Body>
             <Body muted style={{ fontSize: 12, marginBottom: 8 }}>Payouts are processed within 5 business days of each cycle. Your bank account number, IFSC, and holder name are encrypted at rest and used strictly for transfers.</Body>
             <Input label={d.hasAccountName && !d.accountName ? 'Account holder name (saved; type to replace)' : 'Account holder name *'} value={d.accountName || ''} onChangeText={(v) => set('accountName', v)} />
             <Input label={d.hasAccountNumber && !d.accountNumber ? 'Account number (saved; type to replace)' : 'Account number *'} value={d.accountNumber || ''} onChangeText={(v) => set('accountNumber', v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={18} />
@@ -425,7 +425,7 @@ export default function Onboarding() {
             ].map(([k, v]) => <View key={k as string} style={{ marginBottom: 6 }}><Body muted style={{ fontSize: 12 }}>{k}</Body><Body>{(v as string) || '—'}</Body></View>)}
           </Card>
           <Card style={{ marginBottom: 12 }}>
-            <Body style={{ fontWeight: '700', marginBottom: 6 }}>Terms</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, marginBottom: 6 }}>Terms</Body>
             <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled><Body muted style={{ fontSize: 12 }}>{terms || 'Loading…'}</Body></ScrollView>
             <View style={{ height: 8 }} />
             <Toggle label="I have read and accept the terms." value={agree} onChange={setAgree} />

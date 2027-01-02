@@ -54,15 +54,17 @@ export const LIVE = process.env.EXPO_PUBLIC_SHOP_API === 'live';
 
 export type Asset = { url: string; type: 'image' | 'video' };
 export type Card = { id?: string; slug: string; name: string; brand: string; price: number | null; priceVisible: boolean; soldOut: boolean; minOrderQty?: number; image: Asset | null; path: string; isHamper: boolean };
+/** A product that goes with the one being viewed, with the one variant to add (null = none to choose). */
+export type PairCard = Card & { variant: { id: string; title?: string } | null; hasOptions: boolean };
 export type Variant = { id: string; shopifyVariantId: string; title?: string; price?: number; availableForSale: boolean; quantityAvailable: number };
 export type Product = {
   id?: string; enquireOnly?: boolean; name: string; slug: string; brand: string; description: string;
   price?: number; priceVisible: boolean; soldOut: boolean; minOrderQty: number;
   deliveryDays?: number; returnable?: boolean; returnDays?: number;
   acceptsCustomerQueries?: boolean; acceptsCustomOrders?: boolean;
-  assets: Asset[]; variants: Variant[]; hamperItems?: { title: string; price?: number }[]; related?: Card[];
+  assets: Asset[]; variants: Variant[]; hamperItems?: { title: string; price?: number }[]; related?: Card[]; pairsWith?: PairCard[];
 };
-export type TreeNode = { id: string; name: string; slug: string; path: string; kind: string; productCount: number; children: TreeNode[] };
+export type TreeNode = { id: string; name: string; slug: string; path: string; kind: string; productCount: number; children: TreeNode[]; /** A product photo for the collection; absent on older servers. */ image?: { url: string } | null };
 export type User = { id: string; email: string | null; name: string | null; phone: string | null };
 export type OtpReply = { token: string; user: User; needsEmail?: false } | { needsEmail: true; token: string };
 

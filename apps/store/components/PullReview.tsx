@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 import { storeApi, useJob } from '@tgc/core';
-import { ActionButton, Badge, Body, Button, Card, ImagePickGrid, Input, Row, Section } from '@tgc/ui';
+import { ActionButton, Badge, Body, Button, Card, ImagePickGrid, Input, Row, Section, fonts } from '@tgc/ui';
 
 type Item = { name: string; price: string; desc: string; urls: string[]; types: Record<string, string>; picked: string[]; lv: string[] };
 
@@ -57,7 +57,7 @@ export function PullReview({ products, brand, vendorId }: { products: any[]; bra
       </Section>
       {items.slice(0, 60).map((x, i) => (
         <Card key={i} style={{ marginBottom: 10 }}>
-          <Body style={{ fontWeight: '600' }} numberOfLines={2}>{x.name} · ₹{x.price}</Body>
+          <Body style={{ fontFamily: fonts.sansMedium }} numberOfLines={2}>{x.name} · ₹{x.price}</Body>
           <ImagePickGrid urls={x.urls.slice(0, 8)} selected={x.picked} onChange={(p) => set(i, { picked: p })} />
           <Row>
             <View style={{ flex: 1 }}><Input label="Level 1" value={x.lv[0]} onChangeText={(t) => set(i, { lv: [t, ...x.lv.slice(1)] })} /></View>

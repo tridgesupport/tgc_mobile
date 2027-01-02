@@ -3,7 +3,7 @@ import { Alert, FlatList, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Segmented, Sheet, Skeleton } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, Input, ProductImage, Row, Segmented, Sheet, Skeleton, fonts } from '@tgc/ui';
 
 function Hampers() {
   const qc = useQueryClient();
@@ -24,7 +24,7 @@ function Hampers() {
           <Row>
             <ProductImage uri={h.image_url || h.image || h.picture_url} size={56} />
             <View style={{ flex: 1 }}>
-              <Body style={{ fontWeight: '600' }} numberOfLines={2}>{h.title || h.name}</Body>
+              <Body style={{ fontFamily: fonts.sansMedium }} numberOfLines={2}>{h.title || h.name}</Body>
               <Badge text={h.status} tone={h.status === 'live' ? 'ok' : 'neutral'} />
             </View>
           </Row>

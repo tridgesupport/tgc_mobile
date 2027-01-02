@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useAuth } from '@tgc/core';
-import { ActionButton, Body, Button, CallBar, ErrorRetry, Input, ProductImage, Row, Skeleton, colors, useAgoraCall, isUnanswered, SafetySheet } from '@tgc/ui';
+import { ActionButton, Body, Button, CallBar, ErrorRetry, Input, ProductImage, Row, Skeleton, colors, useAgoraCall, isUnanswered, SafetySheet, fonts } from '@tgc/ui';
 
 export default function Thread() {
   const { rid } = useLocalSearchParams<{ rid: string }>();
@@ -96,7 +96,7 @@ export default function Thread() {
             </Pressable>
             {d.open ? (
               <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={10} accessibilityRole="button" testID="chat-call">
-                <Body style={{ color: colors.gold, fontWeight: '600' }}>Call</Body>
+                <Body style={{ color: colors.goldInk, fontFamily: fonts.sansMedium }}>Call</Body>
               </Pressable>
             ) : null}
           </View>
@@ -117,7 +117,7 @@ export default function Thread() {
               <Body muted style={{ textAlign: 'center' }}>{item.body}</Body>
               {d.open && !phone.call && isUnanswered(item.body) ? (
                 <Pressable onPress={() => { void phone.connect(); }} disabled={phone.busy} hitSlop={8} accessibilityRole="button" testID="chat-call-back">
-                  <Body style={{ color: colors.gold, fontWeight: '600', textAlign: 'center' }}>Call back</Body>
+                  <Body style={{ color: colors.goldInk, fontFamily: fonts.sansMedium, textAlign: 'center' }}>Call back</Body>
                 </Pressable>
               ) : null}
             </View>
@@ -126,9 +126,9 @@ export default function Thread() {
           return (
             <Pressable onLongPress={mine ? undefined : () => setReport(item.id)} testID={`chat-message-${item.sender}`} style={{
               alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', borderRadius: 12, padding: 10,
-              backgroundColor: mine ? colors.ink : colors.card, borderWidth: 1, borderColor: colors.sand,
+              backgroundColor: mine ? colors.ink : colors.card, borderWidth: 1, borderColor: colors.line,
             }}>
-              {item.kind === 'product' ? <Body style={{ color: mine ? '#fff' : colors.ink, fontWeight: '600' }}>Product sent to the customer</Body> : null}
+              {item.kind === 'product' ? <Body style={{ color: mine ? '#fff' : colors.ink, fontFamily: fonts.sansMedium }}>Product sent to the customer</Body> : null}
               {item.body ? <Body style={{ color: mine ? '#fff' : colors.ink }}>{item.body}</Body> : null}
               {(item.attachments || []).map((a: any) =>
                 a.type?.startsWith('image')
@@ -139,7 +139,7 @@ export default function Thread() {
         }}
       />
       {d.open ? (
-        <View style={{ padding: 12, paddingBottom: bottom + 12, borderTopWidth: 1, borderTopColor: colors.sand, backgroundColor: colors.cream }}>
+        <View style={{ padding: 12, paddingBottom: bottom + 12, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.cream }}>
           {files.length > 0 && <Body muted>{files.length} photo(s) attached</Body>}
           {creating && (
             <View style={{ marginBottom: 8 }}>

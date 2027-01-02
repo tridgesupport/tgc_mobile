@@ -2,17 +2,20 @@ import React, { useEffect } from 'react';
 import { Stack, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppState } from 'react-native';
 import { useFonts } from 'expo-font';
 import { CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-garamond';
 import { Jost_400Regular, Jost_500Medium } from '@expo-google-fonts/jost';
-import { colors, ToastHost, useCallLaunch, CallSetupPrompt, LockGuard } from '@tgc/ui';
+import { colors, headerLook, ToastHost, useCallLaunch, CallSetupPrompt, LockGuard } from '@tgc/ui';
 import { SessionProvider, useAuth } from '../src/session';
 import { LIVE } from '../src/api';
 import { HamperWatcher } from '../src/HamperWatcher';
 import { hasSeenWelcome } from '../src/welcome';
 
 SplashScreen.preventAutoHideAsync();
+// No timed refreshes while the app is in the background: each request wakes the database.
+AppState.addEventListener('change', s => focusManager.setFocused(s === 'active'));
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 2 } } });
 
 function Shell() {
@@ -35,7 +38,7 @@ function Shell() {
   return (
     <>
     {LIVE && user ? <CallSetupPrompt /> : null}
-    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.cream }, headerShadowVisible: false, headerTitleStyle: { fontFamily: 'Jost_500Medium' }, contentStyle: { backgroundColor: colors.cream } }}>
+    <Stack screenOptions={{ ...headerLook, contentStyle: { backgroundColor: colors.cream } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ title: 'Sign in', presentation: 'modal' }} />
       <Stack.Screen name="auth/magic" options={{ title: 'Sign in' }} />

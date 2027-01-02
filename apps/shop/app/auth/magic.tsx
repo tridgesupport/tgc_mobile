@@ -49,6 +49,6 @@ export default function MagicLink() {
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink },
   error: { fontFamily: fonts.sans, color: colors.danger, fontSize: 14 },
 });

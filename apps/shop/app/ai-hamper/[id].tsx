@@ -3,7 +3,7 @@ import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { colors, fonts, Button, ErrorRetry, Skeleton, formatINR, ReportLink } from '@tgc/ui';
+import { colors, fonts, Button, ErrorRetry, Skeleton, formatINR, ReportLink, radius } from '@tgc/ui';
 import { hamperApi, imgSource, safetyApi } from '../../src/api';
 import { pictureProblem } from '../../src/AiHampers';
 import { PAD } from '../../src/ui';
@@ -32,11 +32,11 @@ export default function AiHamperScreen() {
       <Text style={s.h}>What is inside</Text>
       {h.items.map(i => (
         <Pressable key={i.id} style={s.row} disabled={!i.slug} onPress={() => router.push(`/product/${i.slug}`)} testID={`item-${i.slug ?? i.id}`}>
-          {i.imageUrl ? <Image source={imgSource(i.imageUrl)} style={s.thumb} contentFit="contain" /> : null}
+          {i.imageUrl ? <Image source={imgSource(i.imageUrl)} style={s.thumb} contentFit="cover" /> : null}
           <View style={{ flex: 1 }}>
             <Text style={s.name}>{i.name}</Text>
             {i.brand ? <Text style={s.brand}>{i.brand}</Text> : null}
-            {i.slug ? <Text style={s.view}>View product →</Text> : null}
+            {i.slug ? <Text style={s.view}>View product</Text> : null}
           </View>
           {i.priceInr ? <Text style={s.name}>{formatINR(i.priceInr)}</Text> : null}
         </Pressable>
@@ -70,17 +70,17 @@ function AddToCart({ id }: { id: string }) {
 }
 
 const s = StyleSheet.create({
-  error: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger },
-  pic: { width: '100%', aspectRatio: 1, borderRadius: 4, backgroundColor: colors.sand },
+  error: { fontFamily: fonts.sans, fontSize: 14, color: colors.danger },
+  pic: { width: '100%', aspectRatio: 1, borderRadius: radius.control, backgroundColor: colors.sand },
   wait: { alignItems: 'center', justifyContent: 'center', padding: 20 },
-  title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink, marginTop: 16 },
-  total: { fontFamily: fonts.serif, fontSize: 24, color: colors.gold, marginTop: 4 },
+  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink, marginTop: 16 },
+  total: { fontFamily: fonts.serif, fontSize: 24, color: colors.goldInk, marginTop: 4 },
   muted: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 8 },
   h: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginTop: 24 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.sand },
-  thumb: { width: 64, height: 64, borderRadius: 4, backgroundColor: colors.sand },
-  name: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
-  brand: { fontFamily: fonts.sans, fontSize: 12, color: colors.muted, marginTop: 2 },
-  view: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink, marginTop: 4 },
-  caption: { fontFamily: fonts.sans, fontSize: 13, fontStyle: 'italic', color: colors.muted, marginTop: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
+  thumb: { width: 64, height: 64, borderRadius: radius.control, backgroundColor: colors.sand },
+  name: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
+  brand: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 2 },
+  view: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink, marginTop: 4 },
+  caption: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 16 },
 });

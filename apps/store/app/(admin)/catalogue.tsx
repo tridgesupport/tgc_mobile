@@ -3,7 +3,7 @@ import { Alert, FlatList, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { storeApi, useDebounced } from '@tgc/core';
-import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, PagedList, ProductImage, Row, SearchBar, Segmented, Skeleton, formatINR } from '@tgc/ui';
+import { ActionButton, Badge, Body, Card, EmptyState, ErrorRetry, PagedList, ProductImage, Row, SearchBar, Segmented, Skeleton, formatINR, fonts } from '@tgc/ui';
 
 type Tab = 'raw' | 'approved' | 'pdf';
 
@@ -23,7 +23,7 @@ function Raw({ q }: { q: string }) {
           <Row>
             <ProductImage uri={r.image_url || r.assets?.[0]?.url || r.imagekit_url} size={56} />
             <View style={{ flex: 1 }}>
-              <Body style={{ fontWeight: '600' }} numberOfLines={2}>{r.title || r.product_name}</Body>
+              <Body style={{ fontFamily: fonts.sansMedium }} numberOfLines={2}>{r.title || r.product_name}</Body>
               <Body muted numberOfLines={1}>{r.vendor_id} · {r.source}{r.price != null ? ` · ${formatINR(r.price)}` : ''}</Body>
             </View>
           </Row>
@@ -40,8 +40,8 @@ function Approved({ q }: { q: string }) {
   const [removed, setRemoved] = useState(false);
   const header = (
     <Row style={{ gap: 8, paddingVertical: 8 }}>
-      <Pressable onPress={() => setHomepage(!homepage)}><Badge text={homepage ? 'Homepage ✓' : 'Homepage only'} tone={homepage ? 'ok' : 'neutral'} /></Pressable>
-      <Pressable onPress={() => setRemoved(!removed)}><Badge text={removed ? 'Incl. vendor-removed ✓' : 'Incl. vendor-removed'} tone={removed ? 'warn' : 'neutral'} /></Pressable>
+      <Pressable onPress={() => setHomepage(!homepage)}><Badge text={homepage ? 'Homepage only, on' : 'Homepage only'} tone={homepage ? 'ok' : 'neutral'} /></Pressable>
+      <Pressable onPress={() => setRemoved(!removed)}><Badge text={removed ? 'Incl. vendor-removed, on' : 'Incl. vendor-removed'} tone={removed ? 'warn' : 'neutral'} /></Pressable>
     </Row>
   );
   return (
@@ -56,7 +56,7 @@ function Approved({ q }: { q: string }) {
           <Row>
             <ProductImage uri={r.imagekit_optimized_url || r.imagekit_url || r.assets?.[0]?.url} size={56} />
             <View style={{ flex: 1 }}>
-              <Body style={{ fontWeight: '600' }} numberOfLines={2}>{r.title}</Body>
+              <Body style={{ fontFamily: fonts.sansMedium }} numberOfLines={2}>{r.title}</Body>
               <Body muted numberOfLines={1}>{r.vendor_brand_name} · {r.level_1} › {r.level_2} · {formatINR(r.price ?? r.vendor_price)}</Body>
               <Row style={{ gap: 4 }}>
                 {r.is_homepage ? <Badge text="Homepage" tone="ok" /> : null}
@@ -85,7 +85,7 @@ function Pdf() {
         options={['all', 'needs_review', 'processing', 'done', 'failed'].map((s) => ({ value: s, label: s.replace('needs_', '') }))} />
       {(b.data?.items ?? []).length > 0 && (
         <Card style={{ marginHorizontal: 16, marginBottom: 8 }}>
-          <Body style={{ fontWeight: '600' }}>Reader backlog</Body>
+          <Body style={{ fontFamily: fonts.sansMedium }}>Reader backlog</Body>
           {b.data!.items.map((r: any, i: number) => <Body key={i} muted>{r.label}: {r.n ?? r.pages ?? r.count}</Body>)}
         </Card>
       )}
@@ -99,7 +99,7 @@ function Pdf() {
       renderItem={({ item }) => (
         <Card style={{ marginHorizontal: 16, marginBottom: 10 }} onPress={() => router.push({ pathname: '/pdf/[id]', params: { id: String(item.id) } })}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Body style={{ fontWeight: '600', flex: 1 }} numberOfLines={1}>{item.filename || item.file_name || `Import ${item.id}`}</Body>
+            <Body style={{ fontFamily: fonts.sansMedium, flex: 1 }} numberOfLines={1}>{item.filename || item.file_name || `Import ${item.id}`}</Body>
             <Badge text={item.status.replace('_', ' ')} tone={item.status === 'needs_review' ? 'warn' : 'neutral'} />
           </Row>
           <Body muted>{item.brand_name || item.vendor_id} · {item.pages_done ?? '?'}/{item.pages_total ?? item.page_count ?? '?'} pages</Body>

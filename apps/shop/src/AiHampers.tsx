@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-nati
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { colors, fonts, Button, ErrorRetry, formatINR } from '@tgc/ui';
+import { colors, fonts, Button, ErrorRetry, formatINR, radius } from '@tgc/ui';
 import { ApiError, HamperSummary, hamperApi, imgSource } from './api';
 import { useAuth, useData } from './session';
 
@@ -35,7 +35,7 @@ export function HamperCard({ h, openable = h.status === 'ready' }: { h: HamperSu
       )}
       <Text style={s.name}>{h.title}</Text>
       {h.totalInr ? <Text style={s.price}>{formatINR(h.totalInr)}</Text> : null}
-      {openable ? <Text style={s.view}>View hamper →</Text> : null}
+      {openable ? <Text style={s.view}>View hamper</Text> : null}
     </Pressable>
   );
 }
@@ -100,11 +100,11 @@ const s = StyleSheet.create({
   panel: { marginTop: 32 },
   h: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink },
   starting: { marginTop: 16, alignItems: 'center' },
-  card: { marginTop: 14, padding: 10, backgroundColor: colors.card, borderRadius: 4, borderWidth: 1, borderColor: colors.sand },
-  pic: { width: '100%', aspectRatio: 1, borderRadius: 3, backgroundColor: colors.sand },
+  card: { marginTop: 14, padding: 10, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line },
+  pic: { width: '100%', aspectRatio: 1, borderRadius: radius.control, backgroundColor: colors.sand },
   wait: { alignItems: 'center', justifyContent: 'center', padding: 20 },
-  muted: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted, marginTop: 6, textAlign: 'center' },
+  muted: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 6, textAlign: 'center' },
   name: { fontFamily: fonts.serif, fontSize: 20, color: colors.ink, marginTop: 10 },
   price: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink, marginTop: 2 },
-  view: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink, marginTop: 6 },
+  view: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink, marginTop: 6 },
 });

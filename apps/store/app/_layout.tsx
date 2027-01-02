@@ -2,16 +2,19 @@ import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { focusManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-garamond';
 import { Jost_400Regular, Jost_500Medium } from '@expo-google-fonts/jost';
 import { AuthProvider, persister, queryClient, startOfflineSync, useAuth } from '@tgc/core';
-import { View } from 'react-native';
-import { CallSetupPrompt, LockGuard, ToastHost, colors } from '@tgc/ui';
+import { AppState, View } from 'react-native';
+import { CallSetupPrompt, LockGuard, ToastHost, colors, headerLook } from '@tgc/ui';
 import { useCalls } from '../components/calls';
 
 SplashScreen.preventAutoHideAsync();
+// No timed refreshes while the app is in the background: each request wakes the database.
+AppState.addEventListener('change', s => focusManager.setFocused(s === 'active'));
 
 function Shell() {
   const { loading, user } = useAuth();
@@ -22,7 +25,7 @@ function Shell() {
   return (
     <>
     {user?.vendor_id ? <CallSetupPrompt /> : null}
-    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.cream }, headerTitleStyle: { fontFamily: 'Jost_500Medium' }, contentStyle: { backgroundColor: colors.cream } }}>
+    <Stack screenOptions={{ ...headerLook, contentStyle: { backgroundColor: colors.cream } }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="forgot" options={{ headerShown: false }} />

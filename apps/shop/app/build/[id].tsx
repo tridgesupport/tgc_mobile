@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { colors, fonts, Button, ErrorRetry, Skeleton, formatINR } from '@tgc/ui';
+import { colors, fonts, Button, ErrorRetry, Skeleton, formatINR, radius, Toggle } from '@tgc/ui';
 import { PAD } from '../../src/ui';
 import { ApiError, BuilderProduct, DraftDetails, SLOTS, SlotRole, Slots, builderApi, imgSource } from '../../src/api';
 import { SignInPrompt } from '../../src/live/SignInPrompt';
@@ -111,7 +111,7 @@ function Editor({ data }: { data: DraftDetails }) {
         const p = slotted ? chosen[slotted] : undefined;
         return (
           <View key={x.role} style={s.row}>
-            {p?.imageUrl ? <Image source={imgSource(p.imageUrl)} style={s.thumb} contentFit="contain" /> : <View style={[s.thumb, s.hole]} />}
+            {p?.imageUrl ? <Image source={imgSource(p.imageUrl)} style={s.thumb} contentFit="cover" /> : <View style={[s.thumb, s.hole]} />}
             <View style={{ flex: 1 }}>
               <Text style={s.eyebrow}>{x.label}{x.required ? ' · required' : ''}</Text>
               <Text style={s.name}>{p ? p.name : slotted ? 'No longer available' : x.hint}</Text>
@@ -157,16 +157,16 @@ function Picker({ role, max, onPick, onClose }: { role: SlotRole; max: number | 
             <Pressable hitSlop={12} onPress={onClose} testID="picker-close"><Text style={s.link}>Close</Text></Pressable>
           </View>
           <TextInput style={s.input} value={text} onChangeText={setText} placeholder="Search" placeholderTextColor={colors.muted} testID="picker-search" />
-          {max != null ? <View style={s.head}><Text style={s.muted}>Only show what fits my budget</Text><Switch value={within} onValueChange={setWithin} /></View> : null}
+          {max != null ? <View style={s.head}><Text style={s.muted}>Only show what fits my budget</Text><Toggle value={within} onValueChange={setWithin} /></View> : null}
         </View>
         <FlatList
           data={list.data ?? []} keyExtractor={p => p.id} numColumns={2} keyboardShouldPersistTaps="handled"
-          columnWrapperStyle={{ gap: 10 }} contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: PAD, gap: 10 }}
+          columnWrapperStyle={{ gap: 12 }} contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: PAD, gap: 24 }}
           ListEmptyComponent={list.error ? <ErrorRetry message="Could not load products." onRetry={() => list.refetch()} />
             : list.isLoading ? <Skeleton count={3} /> : <Text style={s.muted}>Nothing matches. Try a different search.</Text>}
           renderItem={({ item: p }) => (
             <Pressable style={s.option} onPress={() => onPick(p)} testID={`option-${p.slug}`}>
-              {p.imageUrl ? <Image source={imgSource(p.imageUrl)} style={s.optionImg} contentFit="contain" /> : <View style={s.optionImg} />}
+              {p.imageUrl ? <Image source={imgSource(p.imageUrl)} style={s.optionImg} contentFit="cover" /> : <View style={s.optionImg} />}
               <Text style={s.name} numberOfLines={2}>{p.name}</Text>
               <Text style={s.muted}>{rupees(p.pricePaise)}</Text>
             </Pressable>
@@ -177,19 +177,19 @@ function Picker({ role, max, onPick, onClose }: { role: SlotRole; max: number | 
 }
 
 const s = StyleSheet.create({
-  h: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink },
-  muted: { fontFamily: fonts.sans, fontSize: 13, color: colors.muted, marginTop: 2 },
-  eyebrow: { fontFamily: fonts.sans, fontSize: 11, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
-  name: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink, marginTop: 2 },
+  h: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink },
+  muted: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted, marginTop: 2 },
+  eyebrow: { fontFamily: fonts.sans, fontSize: 14, color: colors.muted },
+  name: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, marginTop: 2 },
   link: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink },
   total: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginTop: 16 },
-  error: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger, marginTop: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.sand },
-  thumb: { width: 72, height: 72, borderRadius: 4, backgroundColor: colors.sand },
+  error: { fontFamily: fonts.sans, fontSize: 14, color: colors.danger, marginTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
+  thumb: { width: 72, height: 72, borderRadius: radius.control, backgroundColor: colors.sand },
   hole: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.muted },
   actions: { flexDirection: 'row', gap: 20, marginTop: 6 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  input: { borderWidth: 1, borderColor: colors.sand, borderRadius: 4, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
-  option: { flex: 1, maxWidth: '49%', padding: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.sand, borderRadius: 4 },
-  optionImg: { width: '100%', aspectRatio: 0.8, borderRadius: 3, backgroundColor: colors.sand },
+  input: { minHeight: 52, borderWidth: 1, borderColor: '#CFC3B3', borderRadius: radius.control, backgroundColor: colors.card, paddingHorizontal: 16, fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
+  option: { flex: 1, maxWidth: '49%' },
+  optionImg: { width: '100%', aspectRatio: 0.8, borderRadius: radius.control, backgroundColor: colors.sand },
 });
